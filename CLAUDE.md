@@ -36,6 +36,8 @@ bun install      # install dependencies
 bun run dev      # dev server at http://localhost:8080
 bun run build    # production build
 bun run lint     # ESLint
+bun run preview  # run the production build locally in the Workers runtime
+bun run deploy   # build and deploy to Cloudflare Workers
 ```
 
 ## Working rules

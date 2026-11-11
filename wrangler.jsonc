@@ -1,7 +1,9 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "nation-atlas",
-  "compatibility_date": "2025-09-24",
+  "compatibility_date": "2026-11-10",
   "compatibility_flags": ["nodejs_compat"],
   "main": "src/server.ts",
+  "upload_source_maps": true,
+  "observability": { "enabled": true },
 }

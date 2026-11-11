@@ -19,7 +19,7 @@ bun run dev
 
 The dev server runs at http://localhost:8080. `bun run build` creates a production build. No API keys or environment variables are needed.
 
-Deployment is not set up yet. `wrangler.jsonc` is a starting point for Cloudflare Workers.
+The site runs on Cloudflare Workers. `bun run preview` serves the production build locally in the Workers runtime, and `bun run deploy` builds and publishes it (requires `bunx wrangler login` once).
 
 ## Status
 
