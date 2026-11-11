@@ -19,12 +19,12 @@ export const Route = createFileRoute("/")({
       {
         name: "description",
         content:
-          "Explore every country in the world: geopolitics, economy, human rights and the latest news in real time.",
+          "Explore every country in the world: geopolitics, economy and human rights.",
       },
       { property: "og:title", content: "AtlasFocus" },
       {
         property: "og:description",
-        content: "Geopolitics, economy, human rights and news for every country in the world.",
+        content: "Geopolitics, economy and human rights for every country in the world.",
       },
     ],
   }),

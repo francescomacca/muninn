@@ -1,4 +1,4 @@
-import { Globe2, Table2, GitCompare, Newspaper } from "lucide-react";
+import { Globe2, Table2, GitCompare } from "lucide-react";
 
 type Props = {
   onOpenTable: () => void;
@@ -25,7 +25,6 @@ export function Rail({ onOpenTable, onOpenCompare, activeView }: Props) {
       onClick: onOpenCompare,
       active: activeView === "compare",
     },
-    { Icon: Newspaper, label: "News", active: false },
   ];
 
   return (

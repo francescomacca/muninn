@@ -81,8 +81,6 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "twitter:card", content: "summary" },
       { name: "twitter:title", content: "AtlasFocus" },
       { name: "twitter:description", content: "AtlasFocus is a global intelligence dashboard that lets you explore economic and trade data for every country in the world." },
-      { property: "og:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/NAO2O2I48RfMJB4cpfMKg7Zh5cR2/social-images/social-1780006807344-Gemini_Generated_Image_y00f0ky00f0ky00f.webp" },
-      { name: "twitter:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/NAO2O2I48RfMJB4cpfMKg7Zh5cR2/social-images/social-1780006807344-Gemini_Generated_Image_y00f0ky00f0ky00f.webp" },
     ],
     links: [
       {

@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { Sparkles } from "lucide-react";
 import type { CountryInfo } from "@/lib/countries";
 import type { EconomyData } from "@/lib/worldbank";
 
@@ -15,10 +14,6 @@ type Props = {
   economyLoading: boolean;
   
   trade: CountryTrade | null;
-  estimatedFields: Set<string>;
-  estimatesLoading: boolean;
-  estimatesError?: string;
-  onRetryEstimates?: () => void;
   onSelectBorder?: (iso3: string) => void;
 };
 
@@ -45,15 +40,10 @@ export function CountryTabs({
   economyLoading,
   
   trade,
-  estimatedFields,
-  estimatesLoading,
-  estimatesError,
-  onRetryEstimates,
   onSelectBorder,
 }: Props) {
   const [tab, setTab] = useState<Tab>("geo");
   const alliances = getAlliances(country.iso3);
-  const isEst = (k: string) => estimatedFields.has(k);
 
   return (
     <div>
@@ -101,40 +91,40 @@ export function CountryTabs({
             {!economyLoading && economy && (
               <>
                 <Grid2>
-                  <Stat label="GDP" value={fmtUSD(economy.gdp)} mono estimated={isEst("gdp")} />
-                  <Stat label="GDP per capita" value={fmtUSD(economy.gdpPerCapita)} mono estimated={isEst("gdpPerCapita")} />
+                  <Stat label="GDP" value={fmtUSD(economy.gdp)} mono />
+                  <Stat label="GDP per capita" value={fmtUSD(economy.gdpPerCapita)} mono />
                   <Stat
                     label="GDP per capita (PPP)"
                     value={fmtUSD(economy.gdpPerCapitaPPP)}
                     mono
-                    estimated={isEst("gdpPerCapitaPPP")}
+                   
                   />
                   <Stat
                     label="GDP growth"
                     value={fmtPct(economy.gdpGrowth)}
                     mono
                     tone={economy.gdpGrowth == null ? "neutral" : economy.gdpGrowth >= 0 ? "positive" : "negative"}
-                    estimated={isEst("gdpGrowth")}
+                   
                   />
                   <Stat
                     label="Inflation"
                     value={fmtPct(economy.inflation)}
                     mono
                     tone={economy.inflation == null ? "neutral" : economy.inflation > 5 ? "negative" : "neutral"}
-                    estimated={isEst("inflation")}
+                   
                   />
                   <Stat
                     label="Unemployment"
                     value={economy.unemployment == null ? "n/a" : `${economy.unemployment.toFixed(1)}%`}
                     mono
-                    estimated={isEst("unemployment")}
+                   
                   />
                   <Stat
                     label="Gini index"
                     value={economy.gini == null ? "n/a" : economy.gini.toFixed(1)}
                     mono
                     tone={economy.gini == null ? "neutral" : economy.gini > 40 ? "negative" : "positive"}
-                    estimated={isEst("gini")}
+                   
                   />
                   <Stat
                     label="Public debt (% GDP)"
@@ -149,27 +139,12 @@ export function CountryTabs({
                             ? "positive"
                             : "neutral"
                     }
-                    estimated={isEst("govDebtPctGdp")}
+                   
                   />
                   <Stat label="Currency" value={country.currencies[0] ?? "n/a"} />
                   <Stat label="World classification" value={`${getWorldTier(country.iso3)}° — ${TIER_LABEL[getWorldTier(country.iso3)]}`} />
                 </Grid2>
-                <SourceFooter
-                  text={`Source: World Bank · latest available year ${economy.year ?? "—"}`}
-                  hasEstimates={[
-                    "gdp",
-                    "gdpPerCapita",
-                    "gdpGrowth",
-                    "inflation",
-                    "unemployment",
-                    "gini",
-                    "govDebtPctGdp",
-                    "gdpPerCapitaPPP",
-                  ].some(isEst)}
-                  loadingEstimates={estimatesLoading}
-                  error={estimatesError}
-                  onRetry={onRetryEstimates}
-                />
+                <SourceFooter text={`Source: World Bank · latest available year ${economy.year ?? "—"}`} />
               </>
             )}
             {!economyLoading && !economy && (
@@ -187,48 +162,26 @@ export function CountryTabs({
                   exports={economy.exports}
                   imports={economy.imports}
                   tradePctGdp={economy.tradePctGdp}
-                  estExp={isEst("exports")}
-                  estImp={isEst("imports")}
-                  estPct={isEst("tradePctGdp")}
                 />
                 {trade ? (
                   <>
                     <Section title="Top exports (top 5)">
-                      <ShareList items={trade.topExports} accent="positive" estimated={isEst("topExports")} />
+                      <ShareList items={trade.topExports} accent="positive" />
                     </Section>
                     <Section title="Top imports (top 5)">
-                      <ShareList items={trade.topImports} accent="negative" estimated={isEst("topImports")} />
+                      <ShareList items={trade.topImports} accent="negative" />
                     </Section>
                     <Section title="Export partners">
-                      <ShareList items={trade.exportPartners} accent="primary" estimated={isEst("exportPartners")} />
+                      <ShareList items={trade.exportPartners} accent="primary" />
                     </Section>
                     <Section title="Import partners">
-                      <ShareList items={trade.importPartners} accent="primary" estimated={isEst("importPartners")} />
+                      <ShareList items={trade.importPartners} accent="primary" />
                     </Section>
-                    <SourceFooter
-                      text="Sources: World Bank · OEC / UN Comtrade (~2022-2023)"
-                      hasEstimates={[
-                        "exports",
-                        "imports",
-                        "tradePctGdp",
-                        "topExports",
-                        "topImports",
-                        "exportPartners",
-                        "importPartners",
-                      ].some(isEst)}
-                      loadingEstimates={estimatesLoading}
-                      error={estimatesError}
-                      onRetry={onRetryEstimates}
-                    />
+                    <SourceFooter text="Sources: World Bank · OEC / UN Comtrade (~2022-2023)" />
                   </>
-                ) : estimatesLoading ? (
-                  <p className="text-xs text-muted-foreground">Generating estimates…</p>
-                ) : (
+                              ) : (
                   <p className="text-sm text-muted-foreground">
                     Detailed goods and partner data not available for this country.
-                    {estimatesError && (
-                      <ErrorBlock error={estimatesError} onRetry={onRetryEstimates} />
-                    )}
                   </p>
                 )}
               </>
@@ -263,39 +216,22 @@ function Grid2({ children }: { children: React.ReactNode }) {
   return <div className="grid grid-cols-2 gap-2">{children}</div>;
 }
 
-function AiPill() {
-  return (
-    <span
-      title="Estimated value, not official data"
-      className="inline-flex items-center gap-0.5 rounded-sm bg-accent/15 px-1 py-0.5 text-[8px] font-bold uppercase tracking-wider text-accent ring-1 ring-accent/30"
-    >
-      <Sparkles className="size-2.5" />
-      Est
-    </span>
-  );
-}
-
 function Stat({
   label,
   value,
   mono,
   tone = "neutral",
-  estimated,
 }: {
   label: string;
   value: string;
   mono?: boolean;
   tone?: "neutral" | "positive" | "negative";
-  estimated?: boolean;
 }) {
   const toneClass =
     tone === "positive" ? "text-positive" : tone === "negative" ? "text-negative" : "text-foreground";
   return (
     <div className="rounded-md border border-border bg-surface px-3 py-2">
-      <div className="flex items-center justify-between gap-1">
-        <span className="block text-[10px] uppercase tracking-widest text-muted-foreground">{label}</span>
-        {estimated && <AiPill />}
-      </div>
+      <span className="block text-[10px] uppercase tracking-widest text-muted-foreground">{label}</span>
       <span className={`mt-1 block text-sm ${mono ? "font-mono tabular" : "font-medium"} ${toneClass}`}>
         {value}
       </span>
@@ -349,16 +285,10 @@ function TradeBalance({
   exports: exp,
   imports: imp,
   tradePctGdp,
-  estExp,
-  estImp,
-  estPct,
 }: {
   exports: number | null;
   imports: number | null;
   tradePctGdp: number | null;
-  estExp?: boolean;
-  estImp?: boolean;
-  estPct?: boolean;
 }) {
   const balance = exp != null && imp != null ? exp - imp : null;
   const status =
@@ -377,16 +307,15 @@ function TradeBalance({
         <p className="mt-1 text-sm font-medium text-foreground">{status}</p>
       </div>
       <Grid2>
-        <Stat label="Total exports" value={fmtUSD(exp)} mono tone="positive" estimated={estExp} />
-        <Stat label="Total imports" value={fmtUSD(imp)} mono tone="negative" estimated={estImp} />
+        <Stat label="Total exports" value={fmtUSD(exp)} mono tone="positive" />
+        <Stat label="Total imports" value={fmtUSD(imp)} mono tone="negative" />
         <Stat
           label="Trade balance"
           value={fmtUSD(balance)}
           mono
           tone={balance == null ? "neutral" : balance >= 0 ? "positive" : "negative"}
-          estimated={estExp || estImp}
         />
-        <Stat label="Openness (% GDP)" value={fmtPctRaw(tradePctGdp, 0)} mono estimated={estPct} />
+        <Stat label="Openness (% GDP)" value={fmtPctRaw(tradePctGdp, 0)} mono />
       </Grid2>
     </div>
   );
@@ -395,23 +324,15 @@ function TradeBalance({
 function ShareList({
   items,
   accent = "primary",
-  estimated,
 }: {
   items: TradeShare[];
   accent?: "primary" | "positive" | "negative";
-  estimated?: boolean;
 }) {
   const barColor =
     accent === "positive" ? "bg-positive" : accent === "negative" ? "bg-negative" : "bg-primary";
   const max = Math.max(...items.map((i) => i.share), 1);
   return (
     <div className="space-y-2">
-      {estimated && (
-        <div className="flex items-center gap-1.5">
-          <AiPill />
-          <span className="text-[10px] text-muted-foreground">Estimated values</span>
-        </div>
-      )}
       <ul className="space-y-2">
         {items.map((it) => {
           const pct = (it.share / max) * 100;
@@ -432,49 +353,8 @@ function ShareList({
   );
 }
 
-function SourceFooter({
-  text,
-  hasEstimates,
-  loadingEstimates,
-  error,
-  onRetry,
-}: {
-  text: string;
-  hasEstimates: boolean;
-  loadingEstimates: boolean;
-  error?: string;
-  onRetry?: () => void;
-}) {
-  return (
-    <div className="space-y-1">
-      <p className="text-[10px] uppercase tracking-widest text-muted-foreground">{text}</p>
-      {loadingEstimates && (
-        <p className="text-[10px] text-muted-foreground">Filling gaps with estimates…</p>
-      )}
-      {hasEstimates && (
-        <p className="text-[10px] text-muted-foreground">
-          Values marked <span className="font-bold text-accent">AI</span> are estimates — treat as indicative.
-        </p>
-      )}
-      {error && !loadingEstimates && <ErrorBlock error={error} onRetry={onRetry} />}
-    </div>
-  );
-}
-
-function ErrorBlock({ error, onRetry }: { error: string; onRetry?: () => void }) {
-  return (
-    <div className="mt-2 flex items-start justify-between gap-2 rounded-md border border-negative/30 bg-negative/10 px-2.5 py-1.5">
-      <span className="text-[10px] text-negative">AI fill failed: {error}</span>
-      {onRetry && (
-        <button
-          onClick={onRetry}
-          className="shrink-0 text-[10px] font-bold uppercase tracking-wider text-negative underline-offset-2 hover:underline"
-        >
-          Retry
-        </button>
-      )}
-    </div>
-  );
+function SourceFooter({ text }: { text: string }) {
+  return <p className="text-[10px] uppercase tracking-widest text-muted-foreground">{text}</p>;
 }
 
 function Skeleton() {
