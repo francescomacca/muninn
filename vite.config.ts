@@ -4,6 +4,7 @@ import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import viteReact from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import tsConfigPaths from "vite-tsconfig-paths";
+import { nitro } from "nitro/vite";
 
 export default defineConfig({
   server: { port: 8080 },
@@ -32,6 +33,8 @@ export default defineConfig({
         client: { files: ["**/server/**"], specifiers: ["server-only"] },
       },
     }),
+    // Nitro packages the server for the hosting platform. On Vercel it picks the "vercel" preset by itself.
+    nitro(),
     viteReact(),
   ],
 });

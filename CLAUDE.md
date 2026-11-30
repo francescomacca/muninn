@@ -38,6 +38,10 @@ bun run build    # production build
 bun run lint     # ESLint
 ```
 
+## Deployment
+
+Vercel builds and deploys the site from GitHub: a push to `main` updates production, and each pull request gets a preview deployment. The Nitro Vite plugin (`nitro()` in `vite.config.ts`) packages the server for Vercel.
+
 ## Working rules
 
 - One branch per change. Never commit directly to `main`.
