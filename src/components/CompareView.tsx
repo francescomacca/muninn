@@ -4,7 +4,6 @@ import { Search, X, Plus, GitCompare } from "lucide-react";
 import { fetchCountry, type CountryInfo } from "@/lib/countries";
 import { fetchEconomy, type EconomyData } from "@/lib/worldbank";
 
-
 type Suggestion = { iso3: string; name: string };
 
 type Props = {
@@ -271,9 +270,7 @@ export function CompareView({ initial, onClose }: Props) {
         r.better === "max"
           ? Math.max(...numeric.map((x) => x.v))
           : Math.min(...numeric.map((x) => x.v));
-      const winnerIdxs = new Set<number>(
-        numeric.filter((x) => x.v === target).map((x) => x.i),
-      );
+      const winnerIdxs = new Set<number>(numeric.filter((x) => x.v === target).map((x) => x.i));
       map.set(r.label, winnerIdxs);
     }
     return map;

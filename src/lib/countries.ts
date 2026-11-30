@@ -18,7 +18,6 @@ export type CountryInfo = {
   governmentNote?: string;
 };
 
-
 const CAPITAL_OVERRIDES: Record<string, string> = {
   ISR: "Tel Aviv",
   PSE: "Jerusalem",
@@ -43,7 +42,7 @@ export async function fetchCountry(iso3: string): Promise<CountryInfo | null> {
       if (!d || !d.cca3) return null;
       const nameCommon = d.name?.common ?? d.cca3;
       const nameOfficial = d.name?.official ?? nameCommon;
-      const rawCapital = Array.isArray(d.capital) ? d.capital[0] ?? "—" : "—";
+      const rawCapital = Array.isArray(d.capital) ? (d.capital[0] ?? "—") : "—";
       return {
         iso2: d.cca2,
         iso3: d.cca3,

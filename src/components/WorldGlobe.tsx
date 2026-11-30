@@ -72,7 +72,10 @@ function darken(hex: string, amount = 0.4) {
   const g = parseInt(h.slice(2, 4), 16);
   const b = parseInt(h.slice(4, 6), 16);
   const f = 1 - amount;
-  const toHex = (n: number) => Math.round(n * f).toString(16).padStart(2, "0");
+  const toHex = (n: number) =>
+    Math.round(n * f)
+      .toString(16)
+      .padStart(2, "0");
   return `#${toHex(r)}${toHex(g)}${toHex(b)}`;
 }
 
@@ -98,7 +101,8 @@ export function WorldGlobe({ selectedIso3, onSelect, flyTo, colorMode }: Props) 
   useEffect(() => {
     let mounted = true;
     import("react-globe.gl").then((m) => {
-      if (mounted) setGlobeComp(() => m.default as unknown as ComponentType<Record<string, unknown>>);
+      if (mounted)
+        setGlobeComp(() => m.default as unknown as ComponentType<Record<string, unknown>>);
     });
     return () => {
       mounted = false;
@@ -275,8 +279,7 @@ export function WorldGlobe({ selectedIso3, onSelect, flyTo, colorMode }: Props) 
       ref={containerRef}
       className="absolute inset-0 overflow-hidden"
       style={{
-        background:
-          "radial-gradient(ellipse at 50% 50%, #060a14 0%, #02040a 60%, #000 100%)",
+        background: "radial-gradient(ellipse at 50% 50%, #060a14 0%, #02040a 60%, #000 100%)",
       }}
       aria-label="Interactive 3D world globe"
     >
@@ -317,8 +320,7 @@ export function WorldGlobe({ selectedIso3, onSelect, flyTo, colorMode }: Props) 
       <div
         className="pointer-events-none absolute inset-0"
         style={{
-          background:
-            "radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,0.55) 100%)",
+          background: "radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,0.55) 100%)",
         }}
       />
 
@@ -331,11 +333,7 @@ export function WorldGlobe({ selectedIso3, onSelect, flyTo, colorMode }: Props) 
           </div>
           <div className="flex items-center gap-1">
             {metric.palette.map((c, i) => (
-              <span
-                key={i}
-                className="h-2 w-6 rounded-sm"
-                style={{ backgroundColor: c }}
-              />
+              <span key={i} className="h-2 w-6 rounded-sm" style={{ backgroundColor: c }} />
             ))}
             <span
               className="ml-2 h-2 w-6 rounded-sm border border-border"

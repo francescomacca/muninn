@@ -16,14 +16,7 @@ type Row = {
   tier: WorldTier;
 };
 
-type SortKey =
-  | "name"
-  | "region"
-  | "subregion"
-  | "population"
-  | "area"
-  | "languages"
-  | "tier";
+type SortKey = "name" | "region" | "subregion" | "population" | "area" | "languages" | "tier";
 
 type Props = {
   onClose: () => void;
@@ -276,7 +269,10 @@ export function CountriesTable({ onClose, onSelect }: Props) {
               ))}
               {filtered.length === 0 && (
                 <tr>
-                  <td colSpan={COLS.length} className="px-3 py-8 text-center text-sm text-muted-foreground">
+                  <td
+                    colSpan={COLS.length}
+                    className="px-3 py-8 text-center text-sm text-muted-foreground"
+                  >
                     No countries match the current filters.
                   </td>
                 </tr>

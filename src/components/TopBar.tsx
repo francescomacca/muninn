@@ -45,14 +45,12 @@ export function TopBar({ selected, onPick, onOpenCompare, colorMode, onColorMode
           return;
         }
         const data = await res.json();
-        const items: Suggestion[] = (Array.isArray(data) ? data : [])
-          .slice(0, 8)
-          .map((d) => ({
-            iso3: d.cca3,
-            name: d.name?.common ?? d.cca3,
-            lat: d.latlng?.[0] ?? 0,
-            lng: d.latlng?.[1] ?? 0,
-          }));
+        const items: Suggestion[] = (Array.isArray(data) ? data : []).slice(0, 8).map((d) => ({
+          iso3: d.cca3,
+          name: d.name?.common ?? d.cca3,
+          lat: d.latlng?.[0] ?? 0,
+          lng: d.latlng?.[1] ?? 0,
+        }));
         setSuggestions(items);
       } catch {
         /* ignore */
@@ -76,8 +74,12 @@ export function TopBar({ selected, onPick, onOpenCompare, colorMode, onColorMode
         {selected ? (
           <>
             <div className="flex items-center gap-2 min-w-0">
-              <span className="text-2xl leading-none" aria-hidden>{selected.flagEmoji}</span>
-              <h1 className="truncate text-sm font-semibold text-foreground">{selected.nameCommon}</h1>
+              <span className="text-2xl leading-none" aria-hidden>
+                {selected.flagEmoji}
+              </span>
+              <h1 className="truncate text-sm font-semibold text-foreground">
+                {selected.nameCommon}
+              </h1>
               <span className="hidden md:inline text-[10px] font-mono uppercase tracking-wider text-muted-foreground">
                 {selected.iso3}
               </span>
@@ -95,9 +97,7 @@ export function TopBar({ selected, onPick, onOpenCompare, colorMode, onColorMode
           </>
         ) : (
           <div>
-            <h1 className="text-sm font-semibold tracking-tight text-foreground">
-              Muninn
-            </h1>
+            <h1 className="text-sm font-semibold tracking-tight text-foreground">Muninn</h1>
             <p className="text-[10px] uppercase tracking-widest text-muted-foreground">
               Click a country to analyze it
             </p>

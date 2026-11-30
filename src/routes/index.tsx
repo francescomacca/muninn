@@ -18,8 +18,7 @@ export const Route = createFileRoute("/")({
       { title: "Muninn — Global Intelligence Dashboard" },
       {
         name: "description",
-        content:
-          "Explore every country in the world: geopolitics, economy and human rights.",
+        content: "Explore every country in the world: geopolitics, economy and human rights.",
       },
       { property: "og:title", content: "Muninn" },
       {

@@ -12,7 +12,7 @@ type Props = {
   country: CountryInfo;
   economy: EconomyData | null;
   economyLoading: boolean;
-  
+
   trade: CountryTrade | null;
   onSelectBorder?: (iso3: string) => void;
 };
@@ -28,17 +28,15 @@ const fmtUSD = (n: number | null) => {
   return `$${fmtNumber(n)}`;
 };
 
-const fmtPct = (n: number | null) =>
-  n == null ? "n/a" : `${n >= 0 ? "+" : ""}${n.toFixed(1)}%`;
+const fmtPct = (n: number | null) => (n == null ? "n/a" : `${n >= 0 ? "+" : ""}${n.toFixed(1)}%`);
 
-const fmtPctRaw = (n: number | null, digits = 1) =>
-  n == null ? "n/a" : `${n.toFixed(digits)}%`;
+const fmtPctRaw = (n: number | null, digits = 1) => (n == null ? "n/a" : `${n.toFixed(digits)}%`);
 
 export function CountryTabs({
   country,
   economy,
   economyLoading,
-  
+
   trade,
   onSelectBorder,
 }: Props) {
@@ -51,7 +49,6 @@ export function CountryTabs({
         <TabBtn active={tab === "geo"} onClick={() => setTab("geo")} label="Geo" />
         <TabBtn active={tab === "eco"} onClick={() => setTab("eco")} label="Economy" />
         <TabBtn active={tab === "trade"} onClick={() => setTab("trade")} label="Trade" />
-        
       </nav>
 
       <div className="px-5 py-5">
@@ -74,10 +71,7 @@ export function CountryTabs({
             </Section>
             <Section title="Land borders">
               {country.borders.length ? (
-                <ChipList
-                  items={country.borders}
-                  onItemClick={(iso3) => onSelectBorder?.(iso3)}
-                />
+                <ChipList items={country.borders} onItemClick={(iso3) => onSelectBorder?.(iso3)} />
               ) : (
                 <ChipList items={["Island state / no borders"]} />
               )}
@@ -93,38 +87,45 @@ export function CountryTabs({
                 <Grid2>
                   <Stat label="GDP" value={fmtUSD(economy.gdp)} mono />
                   <Stat label="GDP per capita" value={fmtUSD(economy.gdpPerCapita)} mono />
-                  <Stat
-                    label="GDP per capita (PPP)"
-                    value={fmtUSD(economy.gdpPerCapitaPPP)}
-                    mono
-                   
-                  />
+                  <Stat label="GDP per capita (PPP)" value={fmtUSD(economy.gdpPerCapitaPPP)} mono />
                   <Stat
                     label="GDP growth"
                     value={fmtPct(economy.gdpGrowth)}
                     mono
-                    tone={economy.gdpGrowth == null ? "neutral" : economy.gdpGrowth >= 0 ? "positive" : "negative"}
-                   
+                    tone={
+                      economy.gdpGrowth == null
+                        ? "neutral"
+                        : economy.gdpGrowth >= 0
+                          ? "positive"
+                          : "negative"
+                    }
                   />
                   <Stat
                     label="Inflation"
                     value={fmtPct(economy.inflation)}
                     mono
-                    tone={economy.inflation == null ? "neutral" : economy.inflation > 5 ? "negative" : "neutral"}
-                   
+                    tone={
+                      economy.inflation == null
+                        ? "neutral"
+                        : economy.inflation > 5
+                          ? "negative"
+                          : "neutral"
+                    }
                   />
                   <Stat
                     label="Unemployment"
-                    value={economy.unemployment == null ? "n/a" : `${economy.unemployment.toFixed(1)}%`}
+                    value={
+                      economy.unemployment == null ? "n/a" : `${economy.unemployment.toFixed(1)}%`
+                    }
                     mono
-                   
                   />
                   <Stat
                     label="Gini index"
                     value={economy.gini == null ? "n/a" : economy.gini.toFixed(1)}
                     mono
-                    tone={economy.gini == null ? "neutral" : economy.gini > 40 ? "negative" : "positive"}
-                   
+                    tone={
+                      economy.gini == null ? "neutral" : economy.gini > 40 ? "negative" : "positive"
+                    }
                   />
                   <Stat
                     label="Public debt (% GDP)"
@@ -139,12 +140,16 @@ export function CountryTabs({
                             ? "positive"
                             : "neutral"
                     }
-                   
                   />
                   <Stat label="Currency" value={country.currencies[0] ?? "n/a"} />
-                  <Stat label="World classification" value={`${getWorldTier(country.iso3)}° — ${TIER_LABEL[getWorldTier(country.iso3)]}`} />
+                  <Stat
+                    label="World classification"
+                    value={`${getWorldTier(country.iso3)}° — ${TIER_LABEL[getWorldTier(country.iso3)]}`}
+                  />
                 </Grid2>
-                <SourceFooter text={`Source: World Bank · latest available year ${economy.year ?? "—"}`} />
+                <SourceFooter
+                  text={`Source: World Bank · latest available year ${economy.year ?? "—"}`}
+                />
               </>
             )}
             {!economyLoading && !economy && (
@@ -179,7 +184,7 @@ export function CountryTabs({
                     </Section>
                     <SourceFooter text="Sources: World Bank · OEC / UN Comtrade (~2022-2023)" />
                   </>
-                              ) : (
+                ) : (
                   <p className="text-sm text-muted-foreground">
                     Detailed goods and partner data not available for this country.
                   </p>
@@ -191,13 +196,20 @@ export function CountryTabs({
             )}
           </div>
         )}
-
       </div>
     </div>
   );
 }
 
-function TabBtn({ active, onClick, label }: { active: boolean; onClick: () => void; label: string }) {
+function TabBtn({
+  active,
+  onClick,
+  label,
+}: {
+  active: boolean;
+  onClick: () => void;
+  label: string;
+}) {
   return (
     <button
       onClick={onClick}
@@ -228,11 +240,19 @@ function Stat({
   tone?: "neutral" | "positive" | "negative";
 }) {
   const toneClass =
-    tone === "positive" ? "text-positive" : tone === "negative" ? "text-negative" : "text-foreground";
+    tone === "positive"
+      ? "text-positive"
+      : tone === "negative"
+        ? "text-negative"
+        : "text-foreground";
   return (
     <div className="rounded-md border border-border bg-surface px-3 py-2">
-      <span className="block text-[10px] uppercase tracking-widest text-muted-foreground">{label}</span>
-      <span className={`mt-1 block text-sm ${mono ? "font-mono tabular" : "font-medium"} ${toneClass}`}>
+      <span className="block text-[10px] uppercase tracking-widest text-muted-foreground">
+        {label}
+      </span>
+      <span
+        className={`mt-1 block text-sm ${mono ? "font-mono tabular" : "font-medium"} ${toneClass}`}
+      >
         {value}
       </span>
     </div>
@@ -242,7 +262,9 @@ function Stat({
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section>
-      <h3 className="mb-2 text-[10px] font-bold uppercase tracking-widest text-muted-foreground">{title}</h3>
+      <h3 className="mb-2 text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
+        {title}
+      </h3>
       {children}
     </section>
   );
@@ -280,7 +302,6 @@ function ChipList({
   );
 }
 
-
 function TradeBalance({
   exports: exp,
   imports: imp,
@@ -303,7 +324,9 @@ function TradeBalance({
   return (
     <div className="space-y-3">
       <div className="rounded-lg border-l-2 border-primary bg-surface px-4 py-3">
-        <span className="text-[10px] uppercase tracking-widest text-muted-foreground">Trade balance</span>
+        <span className="text-[10px] uppercase tracking-widest text-muted-foreground">
+          Trade balance
+        </span>
         <p className="mt-1 text-sm font-medium text-foreground">{status}</p>
       </div>
       <Grid2>
@@ -340,10 +363,15 @@ function ShareList({
             <li key={it.name}>
               <div className="mb-1 flex items-baseline justify-between gap-2 text-xs">
                 <span className="truncate text-foreground">{it.name}</span>
-                <span className="font-mono tabular text-muted-foreground">{it.share.toFixed(1)}%</span>
+                <span className="font-mono tabular text-muted-foreground">
+                  {it.share.toFixed(1)}%
+                </span>
               </div>
               <div className="h-1 w-full overflow-hidden rounded-full bg-surface-elevated">
-                <div className={`h-full rounded-full ${barColor} transition-all`} style={{ width: `${pct}%` }} />
+                <div
+                  className={`h-full rounded-full ${barColor} transition-all`}
+                  style={{ width: `${pct}%` }}
+                />
               </div>
             </li>
           );
