@@ -1,6 +1,8 @@
-# nation-atlas
+# Muninn
 
-Early draft of AtlasFocus ([atlasfocus.world](https://atlasfocus.world)), a dashboard of country-level geopolitical and macroeconomic data on a 3D globe. Click a country to open its profile, or compare two countries side by side.
+Early draft of Muninn, a dashboard of country-level geopolitical and macroeconomic data on a 3D globe. Click a country to open its profile, or compare two countries side by side.
+
+The name comes from Norse mythology: Muninn ("memory") is one of Odin's two ravens, who fly over the world every day and come back to report what they saw.
 
 ## Stack
 

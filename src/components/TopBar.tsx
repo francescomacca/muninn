@@ -96,7 +96,7 @@ export function TopBar({ selected, onPick, onOpenCompare, colorMode, onColorMode
         ) : (
           <div>
             <h1 className="text-sm font-semibold tracking-tight text-foreground">
-              AtlasFocus
+              Muninn
             </h1>
             <p className="text-[10px] uppercase tracking-widest text-muted-foreground">
               Click a country to analyze it

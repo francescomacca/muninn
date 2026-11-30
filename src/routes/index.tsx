@@ -15,13 +15,13 @@ const DEFAULT_COMPARE = ["USA", "CHN"];
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "AtlasFocus — Global Intelligence Dashboard" },
+      { title: "Muninn — Global Intelligence Dashboard" },
       {
         name: "description",
         content:
           "Explore every country in the world: geopolitics, economy and human rights.",
       },
-      { property: "og:title", content: "AtlasFocus" },
+      { property: "og:title", content: "Muninn" },
       {
         property: "og:description",
         content: "Geopolitics, economy and human rights for every country in the world.",
