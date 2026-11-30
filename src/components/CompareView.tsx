@@ -4,7 +4,6 @@ import { Search, X, Plus, GitCompare } from "lucide-react";
 import { fetchCountry, type CountryInfo } from "@/lib/countries";
 import { fetchEconomy, type EconomyData } from "@/lib/worldbank";
 
-
 type Suggestion = { iso3: string; name: string };
 
 type Props = {
@@ -41,9 +40,6 @@ type Row = {
   label: string;
   group: string;
   get: (b: Bundle) => string;
-  /** higher is better -> "max", lower is better -> "min", neutral -> undefined */
-  better?: "max" | "min";
-  raw?: (b: Bundle) => number | null | undefined;
 };
 
 const ROWS: Row[] = [
@@ -54,15 +50,11 @@ const ROWS: Row[] = [
     group: "Overview",
     label: "Population",
     get: (b) => fmtNum(b.info?.population),
-    raw: (b) => b.info?.population,
-    better: "max",
   },
   {
     group: "Overview",
     label: "Area (km²)",
     get: (b) => fmtNum(b.info?.area),
-    raw: (b) => b.info?.area,
-    better: "max",
   },
   {
     group: "Overview",
@@ -78,64 +70,46 @@ const ROWS: Row[] = [
     group: "Economy",
     label: "GDP",
     get: (b) => fmtUSD(b.economy?.gdp),
-    raw: (b) => b.economy?.gdp,
-    better: "max",
   },
   {
     group: "Economy",
     label: "GDP per capita",
     get: (b) => fmtUSD(b.economy?.gdpPerCapita),
-    raw: (b) => b.economy?.gdpPerCapita,
-    better: "max",
   },
   {
     group: "Economy",
     label: "GDP per capita (PPP)",
     get: (b) => fmtUSD(b.economy?.gdpPerCapitaPPP),
-    raw: (b) => b.economy?.gdpPerCapitaPPP,
-    better: "max",
   },
   {
     group: "Economy",
     label: "GDP growth",
     get: (b) => fmtPct(b.economy?.gdpGrowth),
-    raw: (b) => b.economy?.gdpGrowth,
-    better: "max",
   },
   {
     group: "Economy",
     label: "Inflation",
     get: (b) => fmtPct(b.economy?.inflation),
-    raw: (b) => b.economy?.inflation,
-    better: "min",
   },
   {
     group: "Economy",
     label: "Unemployment",
     get: (b) => fmtPct(b.economy?.unemployment),
-    raw: (b) => b.economy?.unemployment,
-    better: "min",
   },
   {
     group: "Economy",
     label: "Gini index",
     get: (b) => (b.economy?.gini != null ? b.economy!.gini!.toFixed(1) : "—"),
-    raw: (b) => b.economy?.gini,
-    better: "min",
   },
   {
     group: "Economy",
     label: "Gov debt (% GDP)",
     get: (b) => fmtPct(b.economy?.govDebtPctGdp),
-    raw: (b) => b.economy?.govDebtPctGdp,
-    better: "min",
   },
   {
     group: "Economy",
     label: "Trade (% GDP)",
     get: (b) => fmtPct(b.economy?.tradePctGdp),
-    raw: (b) => b.economy?.tradePctGdp,
-    better: "max",
   },
 ];
 
@@ -258,27 +232,6 @@ export function CompareView({ initial, onClose }: Props) {
     return Array.from(out.entries());
   }, []);
 
-  const winners = useMemo(() => {
-    const map = new Map<string, Set<number>>();
-    for (const r of ROWS) {
-      if (!r.better || !r.raw) continue;
-      const vals = bundles.map((b) => (b ? r.raw!(b) : null));
-      const numeric = vals
-        .map((v, i) => ({ v, i }))
-        .filter((x) => x.v != null && Number.isFinite(x.v as number)) as { v: number; i: number }[];
-      if (numeric.length < 2) continue;
-      const target =
-        r.better === "max"
-          ? Math.max(...numeric.map((x) => x.v))
-          : Math.min(...numeric.map((x) => x.v));
-      const winnerIdxs = new Set<number>(
-        numeric.filter((x) => x.v === target).map((x) => x.i),
-      );
-      map.set(r.label, winnerIdxs);
-    }
-    return map;
-  }, [bundles]);
-
   const canAdd = list.length < MAX;
   const canRemove = list.length > MIN;
 
@@ -379,7 +332,6 @@ export function CompareView({ initial, onClose }: Props) {
               group={group}
               rows={rows}
               bundles={bundles}
-              winners={winners}
               cols={list.length}
             />
           ))}
@@ -393,13 +345,11 @@ function ContentsGroup({
   group,
   rows,
   bundles,
-  winners,
   cols,
 }: {
   group: string;
   rows: Row[];
   bundles: (Bundle | null)[];
-  winners: Map<string, Set<number>>;
   cols: number;
 }) {
   return (
@@ -411,36 +361,24 @@ function ContentsGroup({
         {group}
       </div>
       {rows.map((row) => (
-        <RowLine key={row.label} row={row} bundles={bundles} winners={winners} />
+        <RowLine key={row.label} row={row} bundles={bundles} />
       ))}
     </>
   );
 }
 
-function RowLine({
-  row,
-  bundles,
-  winners,
-}: {
-  row: Row;
-  bundles: (Bundle | null)[];
-  winners: Map<string, Set<number>>;
-}) {
-  const winSet = winners.get(row.label);
+function RowLine({ row, bundles }: { row: Row; bundles: (Bundle | null)[] }) {
   return (
     <>
       <div className="sticky left-0 z-10 border-b border-r border-border bg-card px-4 py-2.5 text-xs font-medium text-muted-foreground">
         {row.label}
       </div>
       {bundles.map((b, i) => {
-        const isWin = winSet?.has(i);
         const value = b ? row.get(b) : "…";
         return (
           <div
             key={i}
-            className={`border-b border-r border-border px-4 py-2.5 text-sm tabular-nums ${
-              isWin ? "bg-primary/10 font-semibold text-primary" : "text-foreground"
-            }`}
+            className="border-b border-r border-border px-4 py-2.5 text-sm tabular-nums text-foreground"
           >
             {value}
           </div>
