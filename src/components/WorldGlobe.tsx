@@ -27,11 +27,11 @@ type CountryFeature = {
 
 type Feat = CountryFeature & { __iso3: string; __name: string; __continent: Continent | null };
 
-// Realistic Earth assets shipped with the three-globe demo.
-const EARTH_DAY =
-  "https://unpkg.com/three-globe/example/img/earth-blue-marble.jpg";
-const EARTH_TOPO = "https://unpkg.com/three-globe/example/img/earth-topology.png";
-const STARS = "https://unpkg.com/three-globe/example/img/night-sky.png";
+// Earth and sky textures from the three-globe examples (MIT), served from public/textures
+// so the globe doesn't depend on a third-party CDN.
+const EARTH_DAY = "/textures/earth-blue-marble.jpg";
+const EARTH_TOPO = "/textures/earth-topology.png";
+const STARS = "/textures/night-sky.png";
 
 // Continent colors tuned for the dark theme (regions mode).
 const CONTINENT_HEX: Record<Continent, string> = {
