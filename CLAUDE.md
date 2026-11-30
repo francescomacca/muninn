@@ -15,14 +15,14 @@ AtlasFocus is a dashboard of country-level geopolitical and macroeconomic data o
 ## Stack
 
 - TanStack Start (React 19, TypeScript, Vite), file-based routing with TanStack Router
-- `react-globe.gl` / three.js for the globe, MapLibre for the 2D map
+- `react-globe.gl` / three.js for the globe
 - Tailwind CSS 4 and shadcn/ui
 - Data: REST Countries and World Bank APIs (public, no keys), plus static files
 
 ## Structure
 
 - `src/routes/` pages (`index.tsx` is the main dashboard). `src/routeTree.gen.ts` is generated: don't edit it by hand.
-- `src/components/` app components (globe, map, country panel, compare view, table)
+- `src/components/` app components (globe, country panel, compare view, table)
 - `src/components/ui/` shadcn/ui primitives
 - `src/lib/` API clients (`countries.ts`, `worldbank.ts`), choropleth logic, helpers
 - `src/data/` static curated datasets (trade, human rights, continents)
