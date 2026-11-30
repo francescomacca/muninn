@@ -73,15 +73,15 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "AtlasFocus — Global Intelligence Dashboard" },
-      { name: "description", content: "AtlasFocus is a global intelligence dashboard that lets you explore economic and trade data for every country in the world." },
-      { name: "author", content: "AtlasFocus" },
-      { property: "og:title", content: "AtlasFocus" },
-      { property: "og:description", content: "AtlasFocus is a global intelligence dashboard that lets you explore economic and trade data for every country in the world." },
+      { title: "Muninn — Global Intelligence Dashboard" },
+      { name: "description", content: "Muninn is a global intelligence dashboard that lets you explore economic and trade data for every country in the world." },
+      { name: "author", content: "Muninn" },
+      { property: "og:title", content: "Muninn" },
+      { property: "og:description", content: "Muninn is a global intelligence dashboard that lets you explore economic and trade data for every country in the world." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
-      { name: "twitter:title", content: "AtlasFocus" },
-      { name: "twitter:description", content: "AtlasFocus is a global intelligence dashboard that lets you explore economic and trade data for every country in the world." },
+      { name: "twitter:title", content: "Muninn" },
+      { name: "twitter:description", content: "Muninn is a global intelligence dashboard that lets you explore economic and trade data for every country in the world." },
     ],
     links: [
       {

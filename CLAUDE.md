@@ -2,7 +2,7 @@
 
 ## What this is
 
-AtlasFocus is a dashboard of country-level geopolitical and macroeconomic data on a 3D globe. Users click a country to open its profile, compare two countries, or browse a table of all countries.
+Muninn is a dashboard of country-level geopolitical and macroeconomic data on a 3D globe. Users click a country to open its profile, compare two countries, or browse a table of all countries.
 
 ## Principles
 
