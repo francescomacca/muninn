@@ -34,3 +34,6 @@ dist-ssr
 
 # Note locali di Claude
 Claude outputs/
+
+# Vercel
+.vercel

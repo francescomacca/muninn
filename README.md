@@ -19,7 +19,7 @@ bun run dev
 
 The dev server runs at http://localhost:8080. `bun run build` creates a production build. No API keys or environment variables are needed.
 
-Deployment is not set up yet. `wrangler.jsonc` is a starting point for Cloudflare Workers.
+The site is deployed on Vercel. Every push to `main` publishes a new version, and every pull request gets its own preview link.
 
 ## Status
 
