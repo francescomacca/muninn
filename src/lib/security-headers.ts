@@ -1,6 +1,6 @@
 // Security headers added to every page the server renders (see src/server.ts).
 //
-// The Content-Security-Policy only allows this site plus the public data API
+// The Content-Security-Policy only allows this site plus the public data APIs
 // the app calls from the browser. 'unsafe-inline' is needed for the inline hydration
 // scripts TanStack Start writes into the page and for React's inline style attributes.
 // If the app starts calling a new API from the browser, add its origin to connect-src.
@@ -10,7 +10,7 @@ const contentSecurityPolicy = [
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob:",
   "font-src 'self' data:",
-  "connect-src 'self' https://api.worldbank.org",
+  "connect-src 'self' https://api.worldbank.org https://query.wikidata.org",
   "worker-src 'self' blob:",
   "object-src 'none'",
   "base-uri 'self'",

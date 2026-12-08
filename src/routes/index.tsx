@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { Rail } from "@/components/Rail";
 import { TopBar } from "@/components/TopBar";
@@ -7,6 +8,7 @@ import { CountryPanel } from "@/components/CountryPanel";
 import { CompareView } from "@/components/CompareView";
 import { CountriesTable } from "@/components/CountriesTable";
 import type { ColorMode } from "@/lib/choropleth";
+import { economiesQuery } from "@/lib/queries";
 
 const DEFAULT_COMPARE = ["USA", "CHN"];
 
@@ -54,6 +56,14 @@ function Index() {
     setSelected({ iso3: s.iso3, name: s.name });
     // The World Bank publishes capital-city coordinates; fly there when available.
     if (s.lat != null && s.lng != null) setFlyTo({ lng: s.lng, lat: s.lat, zoom: 4 });
+  };
+
+  // Neighbouring countries (Geo tab): select and fly to the capital published by the World Bank.
+  const economies = useQuery(economiesQuery());
+  const handleNeighbourPick = (iso3: string, name: string) => {
+    setSelected({ iso3, name });
+    const ll = economies.data?.get(iso3)?.capitalLatLng;
+    if (ll) setFlyTo({ lat: ll[0], lng: ll[1], zoom: 4 });
   };
 
   const handleTablePick = (iso3: string, name: string) => {
@@ -109,6 +119,7 @@ function Index() {
               iso3={selected.iso3}
               fallbackName={selected.name}
               onClose={handleClose}
+              onSelectCountry={handleNeighbourPick}
             />
           )}
           {!selected && !compareOpen && !tableOpen && (

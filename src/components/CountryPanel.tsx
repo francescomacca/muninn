@@ -10,9 +10,10 @@ type Props = {
   iso3: string;
   fallbackName: string;
   onClose: () => void;
+  onSelectCountry?: (iso3: string, name: string) => void;
 };
 
-export function CountryPanel({ iso3, fallbackName, onClose }: Props) {
+export function CountryPanel({ iso3, fallbackName, onClose, onSelectCountry }: Props) {
   // Both queries are cached and shared with the top bar, compare view and table,
   // so re-opening a country or switching back and forth does not refetch.
   const economies = useQuery(economiesQuery());
@@ -55,6 +56,7 @@ export function CountryPanel({ iso3, fallbackName, onClose }: Props) {
           economies={economies}
           indicators={indicators}
           trade={trade}
+          onSelectCountry={onSelectCountry}
         />
       </div>
     </aside>

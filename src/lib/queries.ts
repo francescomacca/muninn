@@ -6,6 +6,12 @@
 import { queryOptions } from "@tanstack/react-query";
 import type { IndicatorKey } from "./indicators";
 import { ApiError, fetchCountryIndicators, fetchEconomies, fetchIndicatorWorld } from "./worldbank";
+import {
+  fetchWikidataBorders,
+  fetchWikidataCurrencies,
+  fetchWikidataEntities,
+  fetchWikidataLanguages,
+} from "./wikidata";
 
 const HOUR = 60 * 60 * 1000;
 
@@ -41,6 +47,40 @@ export const indicatorWorldQuery = (key: IndicatorKey) =>
     queryFn: () => fetchIndicatorWorld(key),
     staleTime: ECONOMY_STALE_TIME,
     gcTime: ECONOMY_STALE_TIME,
+  });
+
+// Wikidata metadata: one SPARQL request per dataset for all countries, cached like the
+// rest of the geographical data (24h), so switching countries never refetches.
+export const wikidataEntitiesQuery = () =>
+  queryOptions({
+    queryKey: ["wikidata", "entities"],
+    queryFn: fetchWikidataEntities,
+    staleTime: GEO_STALE_TIME,
+    gcTime: GEO_STALE_TIME,
+  });
+
+export const wikidataLanguagesQuery = () =>
+  queryOptions({
+    queryKey: ["wikidata", "languages"],
+    queryFn: fetchWikidataLanguages,
+    staleTime: GEO_STALE_TIME,
+    gcTime: GEO_STALE_TIME,
+  });
+
+export const wikidataCurrenciesQuery = () =>
+  queryOptions({
+    queryKey: ["wikidata", "currencies"],
+    queryFn: fetchWikidataCurrencies,
+    staleTime: GEO_STALE_TIME,
+    gcTime: GEO_STALE_TIME,
+  });
+
+export const wikidataBordersQuery = () =>
+  queryOptions({
+    queryKey: ["wikidata", "borders"],
+    queryFn: fetchWikidataBorders,
+    staleTime: GEO_STALE_TIME,
+    gcTime: GEO_STALE_TIME,
   });
 
 export function errorMessage(error: unknown): string {

@@ -5,8 +5,8 @@
 // personal API key with a 1,000 requests/month free quota. Muninn therefore takes country
 // identity (name, ISO2/ISO3, capital, region) from the World Bank country API and
 // population/surface area from World Bank indicators, each with its own year.
-// Languages, currencies, subregion and land borders have no keyless public source
-// at the moment and are shown as "n/a".
+// Official languages, currencies and neighbours come from Wikidata (wikidata.ts),
+// sub-regions from the UN M49 standard (src/data/un-m49.ts).
 
 export { fetchEconomies, type Economy } from "./worldbank";
 

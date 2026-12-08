@@ -8,6 +8,7 @@ import { ECONOMY_INDICATORS, NA, formatValue, type IndicatorKey } from "@/lib/in
 import { getAlliances } from "@/lib/alliances";
 import { type CountryTrade, type TradeShare } from "@/data/trade";
 import { ObservationStat, QueryErrorBox, SourceLine } from "./Observation";
+import { GeoMetadata } from "./GeoMetadata";
 
 type Tab = "geo" | "eco" | "trade";
 
@@ -17,6 +18,7 @@ type Props = {
   economies: UseQueryResult<Map<string, Economy>>;
   indicators: UseQueryResult<CountryIndicators>;
   trade: CountryTrade | null;
+  onSelectCountry?: (iso3: string, name: string) => void;
 };
 
 // Economy tab order: the nine core indicators, with PPP shown next to nominal per capita.
@@ -24,7 +26,7 @@ const ECONOMY_TAB: IndicatorKey[] = ECONOMY_INDICATORS.flatMap((k) =>
   k === "gdpPerCapita" ? [k, "gdpPerCapitaPPP" as const] : [k],
 );
 
-export function CountryTabs({ iso3, meta, economies, indicators, trade }: Props) {
+export function CountryTabs({ iso3, meta, economies, indicators, trade, onSelectCountry }: Props) {
   const [tab, setTab] = useState<Tab>("geo");
   const alliances = getAlliances(iso3);
   const data = indicators.data;
@@ -83,15 +85,7 @@ export function CountryTabs({ iso3, meta, economies, indicators, trade }: Props)
               </Grid2>
             )}
 
-            <Grid2>
-              <Stat label="Subregion" value={NA} />
-              <Stat label="Official languages" value={NA} />
-              <Stat label="Currencies" value={NA} />
-            </Grid2>
-            <SourceFooter>
-              Subregion, languages and currencies: no keyless public source is available (REST
-              Countries retired its public API).
-            </SourceFooter>
+            <GeoMetadata iso3={iso3} economies={economies.data} onSelectCountry={onSelectCountry} />
 
             <Section title="International alliances">
               <ChipList
