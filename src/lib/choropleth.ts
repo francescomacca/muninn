@@ -1,125 +1,24 @@
-// Choropleth metrics — fetches World Bank "most recent non-empty value" per country
-// in a single request, then bins values into 5 quantile classes for coloring.
+// Choropleth helpers for the globe. Values come from fetchIndicatorWorld (one World Bank
+// request per indicator, latest non-empty value per country, each with its own year)
+// and are binned into 5 quantile classes.
+//
+// One neutral single-hue sequential palette for every indicator: the color encodes
+// "lower → higher", never "better → worse". Countries without an observation get a
+// neutral gray and are never treated as zero.
 
-export type ColorMode =
-  | "regions"
-  | "gdpPerCapita"
-  | "gdpGrowth"
-  | "inflation"
-  | "unemployment"
-  | "gini"
-  | "tradePctGdp";
+import { MAP_INDICATORS, type IndicatorKey } from "./indicators";
 
-export type MetricDef = {
-  id: Exclude<ColorMode, "regions">;
-  label: string;
-  indicator: string;
-  unit: string;
-  format: (v: number) => string;
-  palette: string[]; // 5 colors, light → dark (or low → high intensity)
-};
+export type ColorMode = "regions" | IndicatorKey;
 
-// Sequential palettes tuned for a near-black background.
-// Cool (good = high): muted teal → bright cyan
-const PALETTE_COOL = ["#0e3a44", "#155b66", "#1c8090", "#22a7bd", "#5dd5e8"];
-// Warm (bad = high): pale amber → deep red
-const PALETTE_WARM = ["#3b2a18", "#6b3a14", "#a4501a", "#d76b2a", "#ef4444"];
+export const MAP_MODES: IndicatorKey[] = MAP_INDICATORS;
 
-export const NO_DATA_COLOR = "#2a2f36";
+export const PALETTE = ["#1d3a52", "#2b5878", "#3f789c", "#5f9abd", "#93c0db"];
 
-const fmtCompact = (v: number) =>
-  new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 }).format(v);
-const fmtPct = (v: number) => `${v.toFixed(1)}%`;
-const fmtMoney = (v: number) => `$${fmtCompact(v)}`;
+export const NO_DATA_COLOR = "#45484e";
 
-export const METRICS: MetricDef[] = [
-  {
-    id: "gdpPerCapita",
-    label: "GDP per capita",
-    indicator: "NY.GDP.PCAP.CD",
-    unit: "USD",
-    format: fmtMoney,
-    palette: PALETTE_COOL,
-  },
-  {
-    id: "gdpGrowth",
-    label: "GDP growth",
-    indicator: "NY.GDP.MKTP.KD.ZG",
-    unit: "%",
-    format: fmtPct,
-    palette: PALETTE_COOL,
-  },
-  {
-    id: "inflation",
-    label: "Inflation",
-    indicator: "FP.CPI.TOTL.ZG",
-    unit: "%",
-    format: fmtPct,
-    palette: PALETTE_WARM,
-  },
-  {
-    id: "unemployment",
-    label: "Unemployment",
-    indicator: "SL.UEM.TOTL.ZS",
-    unit: "%",
-    format: fmtPct,
-    palette: PALETTE_WARM,
-  },
-  {
-    id: "gini",
-    label: "Gini index",
-    indicator: "SI.POV.GINI",
-    unit: "",
-    format: (v) => v.toFixed(1),
-    palette: PALETTE_WARM,
-  },
-  {
-    id: "tradePctGdp",
-    label: "Trade openness",
-    indicator: "NE.TRD.GNFS.ZS",
-    unit: "% GDP",
-    format: fmtPct,
-    palette: PALETTE_COOL,
-  },
-];
-
-export function getMetric(mode: ColorMode): MetricDef | null {
+export function getMapIndicator(mode: ColorMode): IndicatorKey | null {
   if (mode === "regions") return null;
-  return METRICS.find((m) => m.id === mode) ?? null;
-}
-
-export type MetricResult = {
-  values: Map<string, { value: number; year: number }>;
-  latestYear: number | null;
-};
-
-const cache = new Map<string, Promise<MetricResult>>();
-
-export function fetchMetricWorld(indicator: string): Promise<MetricResult> {
-  const cached = cache.get(indicator);
-  if (cached) return cached;
-  const p = (async (): Promise<MetricResult> => {
-    const url = `https://api.worldbank.org/v2/country/all/indicator/${indicator}?format=json&per_page=20000&date=2005:2024&mrnev=1`;
-    const res = await fetch(url);
-    if (!res.ok) return { values: new Map(), latestYear: null };
-    const json = await res.json();
-    const rows = Array.isArray(json) && json[1] ? json[1] : [];
-    const values = new Map<string, { value: number; year: number }>();
-    let latestYear: number | null = null;
-    for (const r of rows) {
-      const iso3 = r?.countryiso3code;
-      if (!iso3 || typeof iso3 !== "string" || iso3.length !== 3) continue;
-      if (r?.value == null) continue;
-      const year = parseInt(r.date, 10);
-      values.set(iso3, { value: Number(r.value), year });
-      if (!latestYear || year > latestYear) latestYear = year;
-    }
-    return { values, latestYear };
-  })();
-  cache.set(indicator, p);
-  // If it rejects, drop from cache so a future switch can retry.
-  p.catch(() => cache.delete(indicator));
-  return p;
+  return MAP_MODES.includes(mode) ? mode : null;
 }
 
 // Quantile binning — returns 4 break points so values are partitioned into 5 classes.
@@ -162,3 +61,11 @@ export const NON_STATE_ISO3 = new Set<string>([
   "PCN", // Pitcairn
   "TKL", // Tokelau
 ]);
+
+// The bundled Natural Earth shapes carry ISO3 "-99" for a few sovereign states.
+// Map them by name so clicks and the choropleth resolve to the right country.
+export const GEO_NAME_TO_ISO3: Record<string, string> = {
+  France: "FRA",
+  Norway: "NOR",
+  Kosovo: "XKX", // World Bank code (no official ISO 3166-1 code)
+};

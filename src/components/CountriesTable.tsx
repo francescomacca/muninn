@@ -1,141 +1,101 @@
-import { useEffect, useMemo, useState } from "react";
-import { X, Search, ArrowUp, ArrowDown, ArrowUpDown, Table2 } from "lucide-react";
-import { getWorldTier, TIER_LABEL, type WorldTier } from "@/data/world-tier";
-
-type Row = {
-  iso3: string;
-  iso2: string;
-  name: string;
-  capital: string;
-  region: string;
-  subregion: string;
-  population: number;
-  area: number;
-  languages: number;
-  flag: string;
-  tier: WorldTier;
-};
-
-type SortKey =
-  | "name"
-  | "region"
-  | "subregion"
-  | "population"
-  | "area"
-  | "languages"
-  | "tier";
+import { useMemo, useState } from "react";
+import { useQueries, useQuery } from "@tanstack/react-query";
+import { X, Search, ArrowUp, ArrowDown, ArrowUpDown, Table2, RotateCw } from "lucide-react";
+import { flagEmoji, matchesCountry } from "@/lib/countries";
+import {
+  ECONOMY_INDICATORS,
+  INDICATORS,
+  NA,
+  formatExact,
+  formatValue,
+  indicatorSourceUrl,
+  type IndicatorKey,
+} from "@/lib/indicators";
+import { economiesQuery, errorMessage, indicatorWorldQuery } from "@/lib/queries";
+import { QueryErrorBox } from "./Observation";
 
 type Props = {
   onClose: () => void;
   onSelect: (iso3: string, name: string) => void;
 };
 
-function fmtNum(n: number | null | undefined) {
-  if (n == null || !Number.isFinite(n)) return "—";
-  return new Intl.NumberFormat("en-US").format(n);
-}
+const TABLE_INDICATORS: IndicatorKey[] = ["population", ...ECONOMY_INDICATORS];
 
-const TIER_STYLE: Record<WorldTier, string> = {
-  1: "bg-primary/15 text-primary ring-1 ring-primary/30",
-  2: "bg-accent/15 text-accent ring-1 ring-accent/30",
-  3: "bg-surface-elevated text-foreground ring-1 ring-border",
-  4: "bg-destructive/15 text-destructive ring-1 ring-destructive/30",
-};
-
-const COLS: { key: SortKey; label: string; align?: "right" }[] = [
-  { key: "name", label: "Country" },
-  { key: "region", label: "Region" },
-  { key: "subregion", label: "Subregion" },
-  { key: "population", label: "Population", align: "right" },
-  { key: "area", label: "Area (km²)", align: "right" },
-  { key: "languages", label: "Langs", align: "right" },
-  { key: "tier", label: "World", align: "right" },
-];
+type SortKey = "name" | "region" | IndicatorKey;
 
 export function CountriesTable({ onClose, onSelect }: Props) {
-  const [rows, setRows] = useState<Row[] | null>(null);
-  const [error, setError] = useState(false);
   const [q, setQ] = useState("");
   const [region, setRegion] = useState<string>("All");
-  const [tierFilter, setTierFilter] = useState<string>("All");
   const [sortKey, setSortKey] = useState<SortKey>("population");
   const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
 
-  useEffect(() => {
-    let cancelled = false;
-    fetch(
-      "https://restcountries.com/v3.1/all?fields=cca2,cca3,name,capital,region,subregion,population,area,languages,flag",
-    )
-      .then((r) => (r.ok ? r.json() : Promise.reject()))
-      .then((data: unknown[]) => {
-        if (cancelled) return;
-        const out: Row[] = (data as Array<Record<string, unknown>>)
-          .map((d) => {
-            const iso3 = String(d.cca3 ?? "");
-            const name = ((d.name as { common?: string })?.common as string) ?? iso3;
-            const capArr = d.capital as string[] | undefined;
-            const langs = d.languages as Record<string, string> | undefined;
-            return {
-              iso3,
-              iso2: String(d.cca2 ?? ""),
-              name,
-              capital: Array.isArray(capArr) ? (capArr[0] ?? "—") : "—",
-              region: String(d.region ?? "—"),
-              subregion: String(d.subregion ?? "—"),
-              population: Number(d.population ?? 0),
-              area: Number(d.area ?? 0),
-              languages: langs ? Object.keys(langs).length : 0,
-              flag: String(d.flag ?? ""),
-              tier: getWorldTier(iso3),
-            };
-          })
-          .filter((r) => r.iso3);
-        setRows(out);
-      })
-      .catch(() => !cancelled && setError(true));
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+  const economies = useQuery(economiesQuery());
+  // One request per indicator for all countries, in parallel; shared with the globe.
+  const columns = useQueries({
+    queries: TABLE_INDICATORS.map((k) => indicatorWorldQuery(k)),
+  });
+  const colByKey = useMemo(() => {
+    const m = new Map<IndicatorKey, (typeof columns)[number]>();
+    TABLE_INDICATORS.forEach((k, i) => m.set(k, columns[i]));
+    return m;
+  }, [columns]);
+
+  const rows = useMemo(
+    () => (economies.data ? Array.from(economies.data.values()) : null),
+    [economies.data],
+  );
 
   const regions = useMemo(() => {
     if (!rows) return [];
-    return Array.from(new Set(rows.map((r) => r.region).filter((x) => x && x !== "—"))).sort();
+    return Array.from(new Set(rows.map((r) => r.region).filter((x): x is string => !!x))).sort();
   }, [rows]);
 
   const filtered = useMemo(() => {
     if (!rows) return [];
-    const ql = q.trim().toLowerCase();
     let out = rows;
-    if (ql) {
-      out = out.filter(
-        (r) =>
-          r.name.toLowerCase().includes(ql) ||
-          r.iso3.toLowerCase().includes(ql) ||
-          r.capital.toLowerCase().includes(ql),
-      );
-    }
+    if (q.trim()) out = out.filter((r) => matchesCountry(q, r));
     if (region !== "All") out = out.filter((r) => r.region === region);
-    if (tierFilter !== "All") out = out.filter((r) => String(r.tier) === tierFilter);
 
     const dir = sortDir === "asc" ? 1 : -1;
-    const sorted = [...out].sort((a, b) => {
-      const va = a[sortKey];
-      const vb = b[sortKey];
-      if (typeof va === "number" && typeof vb === "number") return (va - vb) * dir;
-      return String(va).localeCompare(String(vb)) * dir;
+    if (sortKey === "name" || sortKey === "region") {
+      return [...out].sort(
+        (a, b) => String(a[sortKey] ?? "").localeCompare(String(b[sortKey] ?? "")) * dir,
+      );
+    }
+    const values = colByKey.get(sortKey)?.data?.values;
+    const val = (iso3: string) => values?.get(iso3)?.value ?? null;
+    // Countries without an observation always go last, whatever the direction.
+    return [...out].sort((a, b) => {
+      const va = val(a.iso3);
+      const vb = val(b.iso3);
+      if (va == null && vb == null) return a.name.localeCompare(b.name);
+      if (va == null) return 1;
+      if (vb == null) return -1;
+      return (va - vb) * dir;
     });
-    return sorted;
-  }, [rows, q, region, tierFilter, sortKey, sortDir]);
+  }, [rows, q, region, sortKey, sortDir, colByKey]);
+
+  const failed = TABLE_INDICATORS.filter((k) => colByKey.get(k)?.isError);
 
   const toggleSort = (k: SortKey) => {
     if (k === sortKey) {
       setSortDir((d) => (d === "asc" ? "desc" : "asc"));
     } else {
       setSortKey(k);
-      setSortDir(k === "name" || k === "region" || k === "subregion" ? "asc" : "desc");
+      setSortDir(k === "name" || k === "region" ? "asc" : "desc");
     }
   };
+
+  const headers: { key: SortKey; label: string; unit?: string; align?: "right" }[] = [
+    { key: "name", label: "Country" },
+    { key: "region", label: "Region (World Bank)" },
+    ...TABLE_INDICATORS.map((k) => ({
+      key: k,
+      label: INDICATORS[k].shortLabel,
+      unit: INDICATORS[k].unit,
+      align: "right" as const,
+    })),
+  ];
 
   return (
     <div className="absolute inset-0 z-30 flex flex-col bg-background">
@@ -155,7 +115,7 @@ export function CountriesTable({ onClose, onSelect }: Props) {
             <input
               value={q}
               onChange={(e) => setQ(e.target.value)}
-              placeholder="Search…"
+              placeholder="Search country…"
               className="h-9 w-44 rounded-md border border-border bg-surface pl-8 pr-3 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary/50"
             />
           </div>
@@ -163,6 +123,7 @@ export function CountriesTable({ onClose, onSelect }: Props) {
             value={region}
             onChange={(e) => setRegion(e.target.value)}
             className="h-9 rounded-md border border-border bg-surface px-2 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary/50"
+            aria-label="Filter by region"
           >
             <option value="All">All regions</option>
             {regions.map((r) => (
@@ -170,17 +131,6 @@ export function CountriesTable({ onClose, onSelect }: Props) {
                 {r}
               </option>
             ))}
-          </select>
-          <select
-            value={tierFilter}
-            onChange={(e) => setTierFilter(e.target.value)}
-            className="h-9 rounded-md border border-border bg-surface px-2 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary/50"
-          >
-            <option value="All">All worlds</option>
-            <option value="1">First World</option>
-            <option value="2">Second World</option>
-            <option value="3">Third World</option>
-            <option value="4">Fourth World</option>
           </select>
           <button
             onClick={onClose}
@@ -192,13 +142,34 @@ export function CountriesTable({ onClose, onSelect }: Props) {
         </div>
       </header>
 
+      {failed.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2 border-b border-border bg-surface px-5 py-2 text-xs text-foreground">
+          <span>
+            Could not load: {failed.map((k) => INDICATORS[k].shortLabel).join(", ")} (
+            {errorMessage(colByKey.get(failed[0])?.error)}). Those columns show "error", not missing
+            data.
+          </span>
+          <button
+            onClick={() => failed.forEach((k) => colByKey.get(k)?.refetch())}
+            className="inline-flex items-center gap-1 rounded border border-border px-1.5 py-0.5 hover:bg-surface-elevated"
+          >
+            <RotateCw className="size-3" />
+            Retry
+          </button>
+        </div>
+      )}
+
       <div className="flex-1 overflow-auto">
-        {error && (
-          <div className="px-5 py-8 text-sm text-muted-foreground">
-            Unable to load country list.
+        {economies.isError && (
+          <div className="px-5 py-8">
+            <QueryErrorBox
+              what="the country list"
+              error={economies.error}
+              onRetry={() => economies.refetch()}
+            />
           </div>
         )}
-        {!error && !rows && (
+        {economies.isPending && (
           <div className="space-y-2 px-5 py-5">
             {Array.from({ length: 12 }).map((_, i) => (
               <div key={i} className="h-8 animate-pulse rounded bg-surface" />
@@ -206,16 +177,16 @@ export function CountriesTable({ onClose, onSelect }: Props) {
           </div>
         )}
         {rows && (
-          <table className="w-full min-w-[900px] border-collapse text-sm">
+          <table className="w-full min-w-[1400px] border-collapse text-sm">
             <thead className="sticky top-0 z-10 bg-card">
               <tr>
-                {COLS.map((c) => {
+                {headers.map((c) => {
                   const active = sortKey === c.key;
                   const Icon = active ? (sortDir === "asc" ? ArrowUp : ArrowDown) : ArrowUpDown;
                   return (
                     <th
                       key={c.key}
-                      className={`border-b border-border px-3 py-2 text-[10px] font-bold uppercase tracking-widest text-muted-foreground ${
+                      className={`border-b border-border px-3 py-2 align-bottom text-[10px] font-bold uppercase tracking-widest text-muted-foreground ${
                         c.align === "right" ? "text-right" : "text-left"
                       }`}
                     >
@@ -225,9 +196,14 @@ export function CountriesTable({ onClose, onSelect }: Props) {
                           active ? "text-primary" : ""
                         } ${c.align === "right" ? "flex-row-reverse" : ""}`}
                       >
-                        <Icon className="size-3" />
+                        <Icon className="size-3 shrink-0" />
                         <span>{c.label}</span>
                       </button>
+                      {c.unit && (
+                        <span className="block font-normal normal-case tracking-normal">
+                          {c.unit}
+                        </span>
+                      )}
                     </th>
                   );
                 })}
@@ -243,7 +219,7 @@ export function CountriesTable({ onClose, onSelect }: Props) {
                   <td className="px-3 py-2">
                     <div className="flex items-center gap-2">
                       <span className="text-base leading-none" aria-hidden>
-                        {r.flag || "🏳️"}
+                        {flagEmoji(r.iso2) || "🏳️"}
                       </span>
                       <div className="min-w-0">
                         <div className="truncate font-medium text-foreground">{r.name}</div>
@@ -253,36 +229,68 @@ export function CountriesTable({ onClose, onSelect }: Props) {
                       </div>
                     </div>
                   </td>
-                  <td className="px-3 py-2 text-muted-foreground">{r.region}</td>
-                  <td className="px-3 py-2 text-muted-foreground">{r.subregion}</td>
-                  <td className="px-3 py-2 text-right tabular-nums text-foreground">
-                    {fmtNum(r.population)}
-                  </td>
-                  <td className="px-3 py-2 text-right tabular-nums text-foreground">
-                    {fmtNum(r.area)}
-                  </td>
-                  <td className="px-3 py-2 text-right tabular-nums text-muted-foreground">
-                    {r.languages || "—"}
-                  </td>
-                  <td className="px-3 py-2 text-right">
-                    <span
-                      title={TIER_LABEL[r.tier]}
-                      className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider ${TIER_STYLE[r.tier]}`}
-                    >
-                      {r.tier === 1 ? "1st" : r.tier === 2 ? "2nd" : r.tier === 3 ? "3rd" : "4th"}
-                    </span>
-                  </td>
+                  <td className="px-3 py-2 text-muted-foreground">{r.region ?? NA}</td>
+                  {TABLE_INDICATORS.map((k) => {
+                    const col = colByKey.get(k);
+                    const obs = col?.data?.values.get(r.iso3);
+                    return (
+                      <td
+                        key={k}
+                        className="whitespace-nowrap px-3 py-2 text-right tabular-nums text-foreground"
+                      >
+                        {!col || col.isPending ? (
+                          <span className="text-muted-foreground">…</span>
+                        ) : col.isError ? (
+                          <span className="text-muted-foreground">error</span>
+                        ) : (
+                          <>
+                            <span title={formatExact(k, obs?.value)}>
+                              {formatValue(k, obs?.value)}
+                            </span>
+                            {obs?.year != null && (
+                              <span className="block text-[10px] text-muted-foreground">
+                                {obs.year}
+                              </span>
+                            )}
+                          </>
+                        )}
+                      </td>
+                    );
+                  })}
                 </tr>
               ))}
               {filtered.length === 0 && (
                 <tr>
-                  <td colSpan={COLS.length} className="px-3 py-8 text-center text-sm text-muted-foreground">
+                  <td
+                    colSpan={headers.length}
+                    className="px-3 py-8 text-center text-sm text-muted-foreground"
+                  >
                     No countries match the current filters.
                   </td>
                 </tr>
               )}
             </tbody>
           </table>
+        )}
+        {rows && (
+          <p className="px-5 py-4 text-[10px] text-muted-foreground">
+            Source: World Bank country API and World Development Indicators (
+            {TABLE_INDICATORS.map((k, i) => (
+              <span key={k}>
+                {i > 0 && ", "}
+                <a
+                  href={indicatorSourceUrl(INDICATORS[k].code)}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="underline decoration-dotted hover:text-foreground"
+                >
+                  {INDICATORS[k].code}
+                </a>
+              </span>
+            ))}
+            ). Each cell is the latest available observation, with its year below. Sorting orders
+            values numerically; countries without an observation are listed last.
+          </p>
         )}
       </div>
     </div>

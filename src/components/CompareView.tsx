@@ -1,9 +1,19 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useQueries } from "@tanstack/react-query";
-import { Search, X, Plus, GitCompare } from "lucide-react";
-import { fetchCountry, type CountryInfo } from "@/lib/countries";
-import { fetchEconomy, type EconomyData } from "@/lib/worldbank";
-
+import { useQueries, useQuery, type UseQueryResult } from "@tanstack/react-query";
+import { Search, X, Plus, GitCompare, RotateCw } from "lucide-react";
+import { flagEmoji, matchesCountry, type Economy } from "@/lib/countries";
+import {
+  ECONOMY_INDICATORS,
+  GEO_INDICATORS,
+  INDICATORS,
+  NA,
+  formatExact,
+  formatValue,
+  type IndicatorKey,
+} from "@/lib/indicators";
+import { countryIndicatorsQuery, economiesQuery, errorMessage } from "@/lib/queries";
+import type { CountryIndicators } from "@/lib/worldbank";
+import { SourceLine } from "./Observation";
 
 type Suggestion = { iso3: string; name: string };
 
@@ -15,141 +25,39 @@ type Props = {
 const MAX = 5;
 const MIN = 2;
 
-type Bundle = {
-  iso3: string;
-  info: CountryInfo | null;
-  economy: EconomyData | null;
-};
+// Rows are listed in a fixed order. Values are shown side by side without any
+// ranking, highlighting or "better/worse" coloring.
+type MetaRow = { kind: "meta"; label: string; get: (m: Economy | undefined) => string };
+type ObsRow = { kind: "obs"; key: IndicatorKey };
+type Row = MetaRow | ObsRow;
 
-function fmtNum(n: number | null | undefined, opts: Intl.NumberFormatOptions = {}) {
-  if (n == null || !Number.isFinite(n)) return "—";
-  return new Intl.NumberFormat("en-US", opts).format(n);
-}
-function fmtUSD(n: number | null | undefined) {
-  if (n == null || !Number.isFinite(n)) return "—";
-  if (Math.abs(n) >= 1e12) return `$${(n / 1e12).toFixed(2)}T`;
-  if (Math.abs(n) >= 1e9) return `$${(n / 1e9).toFixed(1)}B`;
-  if (Math.abs(n) >= 1e6) return `$${(n / 1e6).toFixed(1)}M`;
-  return `$${fmtNum(n)}`;
-}
-function fmtPct(n: number | null | undefined, digits = 1) {
-  if (n == null || !Number.isFinite(n)) return "—";
-  return `${n.toFixed(digits)}%`;
-}
-
-type Row = {
-  label: string;
-  group: string;
-  get: (b: Bundle) => string;
-  /** higher is better -> "max", lower is better -> "min", neutral -> undefined */
-  better?: "max" | "min";
-  raw?: (b: Bundle) => number | null | undefined;
-};
-
-const ROWS: Row[] = [
-  { group: "Overview", label: "Capital", get: (b) => b.info?.capital ?? "—" },
-  { group: "Overview", label: "Region", get: (b) => b.info?.region ?? "—" },
-  { group: "Overview", label: "Subregion", get: (b) => b.info?.subregion ?? "—" },
+const GROUPS: { group: string; rows: Row[] }[] = [
   {
     group: "Overview",
-    label: "Population",
-    get: (b) => fmtNum(b.info?.population),
-    raw: (b) => b.info?.population,
-    better: "max",
-  },
-  {
-    group: "Overview",
-    label: "Area (km²)",
-    get: (b) => fmtNum(b.info?.area),
-    raw: (b) => b.info?.area,
-    better: "max",
-  },
-  {
-    group: "Overview",
-    label: "Languages",
-    get: (b) => b.info?.languages?.slice(0, 3).join(", ") || "—",
-  },
-  {
-    group: "Overview",
-    label: "Currencies",
-    get: (b) => b.info?.currencies?.slice(0, 2).join(", ") || "—",
+    rows: [
+      { kind: "meta", label: "Capital", get: (m) => m?.capital ?? NA },
+      { kind: "meta", label: "Region (World Bank)", get: (m) => m?.region ?? NA },
+      ...GEO_INDICATORS.map((key): Row => ({ kind: "obs", key })),
+    ],
   },
   {
     group: "Economy",
-    label: "GDP",
-    get: (b) => fmtUSD(b.economy?.gdp),
-    raw: (b) => b.economy?.gdp,
-    better: "max",
-  },
-  {
-    group: "Economy",
-    label: "GDP per capita",
-    get: (b) => fmtUSD(b.economy?.gdpPerCapita),
-    raw: (b) => b.economy?.gdpPerCapita,
-    better: "max",
-  },
-  {
-    group: "Economy",
-    label: "GDP per capita (PPP)",
-    get: (b) => fmtUSD(b.economy?.gdpPerCapitaPPP),
-    raw: (b) => b.economy?.gdpPerCapitaPPP,
-    better: "max",
-  },
-  {
-    group: "Economy",
-    label: "GDP growth",
-    get: (b) => fmtPct(b.economy?.gdpGrowth),
-    raw: (b) => b.economy?.gdpGrowth,
-    better: "max",
-  },
-  {
-    group: "Economy",
-    label: "Inflation",
-    get: (b) => fmtPct(b.economy?.inflation),
-    raw: (b) => b.economy?.inflation,
-    better: "min",
-  },
-  {
-    group: "Economy",
-    label: "Unemployment",
-    get: (b) => fmtPct(b.economy?.unemployment),
-    raw: (b) => b.economy?.unemployment,
-    better: "min",
-  },
-  {
-    group: "Economy",
-    label: "Gini index",
-    get: (b) => (b.economy?.gini != null ? b.economy!.gini!.toFixed(1) : "—"),
-    raw: (b) => b.economy?.gini,
-    better: "min",
-  },
-  {
-    group: "Economy",
-    label: "Gov debt (% GDP)",
-    get: (b) => fmtPct(b.economy?.govDebtPctGdp),
-    raw: (b) => b.economy?.govDebtPctGdp,
-    better: "min",
-  },
-  {
-    group: "Economy",
-    label: "Trade (% GDP)",
-    get: (b) => fmtPct(b.economy?.tradePctGdp),
-    raw: (b) => b.economy?.tradePctGdp,
-    better: "max",
+    rows: ECONOMY_INDICATORS.map((key): Row => ({ kind: "obs", key })),
   },
 ];
 
 function CountrySearch({
+  options,
   exclude,
   onPick,
   onClose,
 }: {
+  options: Economy[];
   exclude: string[];
   onPick: (s: Suggestion) => void;
   onClose: () => void;
 }) {
   const [q, setQ] = useState("");
-  const [items, setItems] = useState<Suggestion[]>([]);
   const wrapRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -160,37 +68,13 @@ function CountrySearch({
     return () => document.removeEventListener("mousedown", handler);
   }, [onClose]);
 
-  useEffect(() => {
-    if (q.trim().length < 2) {
-      setItems([]);
-      return;
-    }
-    const ctrl = new AbortController();
-    const t = setTimeout(async () => {
-      try {
-        const res = await fetch(
-          `https://restcountries.com/v3.1/name/${encodeURIComponent(q.trim())}?fields=cca3,name`,
-          { signal: ctrl.signal },
-        );
-        if (!res.ok) {
-          setItems([]);
-          return;
-        }
-        const data = await res.json();
-        const list: Suggestion[] = (Array.isArray(data) ? data : [])
-          .map((d) => ({ iso3: d.cca3, name: d.name?.common ?? d.cca3 }))
-          .filter((s) => !exclude.includes(s.iso3))
-          .slice(0, 8);
-        setItems(list);
-      } catch {
-        /* ignore */
-      }
-    }, 220);
-    return () => {
-      ctrl.abort();
-      clearTimeout(t);
-    };
-  }, [q, exclude]);
+  const items = useMemo(() => {
+    if (q.trim().length < 2) return [];
+    return options
+      .filter((c) => !exclude.includes(c.iso3) && matchesCountry(q, c))
+      .slice(0, 8)
+      .map((c) => ({ iso3: c.iso3, name: c.name }));
+  }, [q, options, exclude]);
 
   return (
     <div className="relative" ref={wrapRef}>
@@ -211,7 +95,6 @@ function CountrySearch({
                   onClick={() => {
                     onPick(s);
                     setQ("");
-                    setItems([]);
                   }}
                   className="flex w-full items-center justify-between px-3 py-2 text-left text-sm text-foreground hover:bg-surface-elevated"
                 >
@@ -230,56 +113,22 @@ function CountrySearch({
 }
 
 export function CompareView({ initial, onClose }: Props) {
-  const [list, setList] = useState<string[]>(() =>
-    initial.length >= MIN ? initial.slice(0, MAX) : initial.slice(0, MAX),
-  );
+  const [list, setList] = useState<string[]>(() => Array.from(new Set(initial)).slice(0, MAX));
   const [adding, setAdding] = useState(false);
 
-  const queries = useQueries({
-    queries: list.map((iso3) => ({
-      queryKey: ["compare", iso3],
-      queryFn: async (): Promise<Bundle> => {
-        const [info, economy] = await Promise.all([fetchCountry(iso3), fetchEconomy(iso3)]);
-        return { iso3, info, economy };
-      },
-      staleTime: 1000 * 60 * 30,
-    })),
-  });
+  const economies = useQuery(economiesQuery());
+  // One request per country (fetched in parallel), cached and shared with the profile.
+  const queries = useQueries({ queries: list.map((iso3) => countryIndicatorsQuery(iso3)) });
 
-  const bundles: (Bundle | null)[] = queries.map((q) => q.data ?? null);
+  const options = useMemo(
+    () =>
+      economies.data
+        ? Array.from(economies.data.values()).sort((a, b) => a.name.localeCompare(b.name))
+        : [],
+    [economies.data],
+  );
 
-  const grouped = useMemo(() => {
-    const out = new Map<string, Row[]>();
-    for (const r of ROWS) {
-      const arr = out.get(r.group) ?? [];
-      arr.push(r);
-      out.set(r.group, arr);
-    }
-    return Array.from(out.entries());
-  }, []);
-
-  const winners = useMemo(() => {
-    const map = new Map<string, Set<number>>();
-    for (const r of ROWS) {
-      if (!r.better || !r.raw) continue;
-      const vals = bundles.map((b) => (b ? r.raw!(b) : null));
-      const numeric = vals
-        .map((v, i) => ({ v, i }))
-        .filter((x) => x.v != null && Number.isFinite(x.v as number)) as { v: number; i: number }[];
-      if (numeric.length < 2) continue;
-      const target =
-        r.better === "max"
-          ? Math.max(...numeric.map((x) => x.v))
-          : Math.min(...numeric.map((x) => x.v));
-      const winnerIdxs = new Set<number>(
-        numeric.filter((x) => x.v === target).map((x) => x.i),
-      );
-      map.set(r.label, winnerIdxs);
-    }
-    return map;
-  }, [bundles]);
-
-  const canAdd = list.length < MAX;
+  const canAdd = list.length < MAX && options.length > 0;
   const canRemove = list.length > MIN;
 
   return (
@@ -293,14 +142,21 @@ export function CompareView({ initial, onClose }: Props) {
           <h2 className="ml-2 truncate text-sm font-semibold text-foreground">
             {list.length} {list.length === 1 ? "country" : "countries"} side by side
           </h2>
+          <span className="ml-2 hidden text-[10px] text-muted-foreground md:inline">
+            {MIN}–{MAX} countries · latest observation per indicator
+          </span>
         </div>
         <div className="flex items-center gap-2">
+          {economies.isError && (
+            <span className="text-xs text-muted-foreground">Country list unavailable</span>
+          )}
           {canAdd &&
             (adding ? (
               <CountrySearch
+                options={options}
                 exclude={list}
                 onPick={(s) => {
-                  setList((cur) => (cur.includes(s.iso3) ? cur : [...cur, s.iso3]));
+                  setList((cur) => (cur.includes(s.iso3) ? cur : [...cur, s.iso3].slice(0, MAX)));
                   setAdding(false);
                 }}
                 onClose={() => setAdding(false)}
@@ -328,7 +184,7 @@ export function CompareView({ initial, onClose }: Props) {
         <div
           className="grid min-w-fit"
           style={{
-            gridTemplateColumns: `minmax(180px,200px) repeat(${list.length}, minmax(180px,1fr))`,
+            gridTemplateColumns: `minmax(200px,240px) repeat(${list.length}, minmax(190px,1fr))`,
           }}
         >
           {/* Header row: country chips */}
@@ -336,34 +192,43 @@ export function CompareView({ initial, onClose }: Props) {
             Indicator
           </div>
           {list.map((iso3, i) => {
-            const b = bundles[i];
-            const loading = queries[i]?.isLoading;
+            const meta = economies.data?.get(iso3);
+            const q = queries[i];
             return (
               <div
                 key={iso3}
                 className="sticky top-0 z-10 flex items-start justify-between gap-2 border-b border-r border-border bg-card px-4 py-3"
               >
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2">
-                    <span className="text-2xl leading-none" aria-hidden>
-                      {b?.info?.flagEmoji ?? "🏳️"}
-                    </span>
-                    <div className="min-w-0">
-                      <div className="truncate text-sm font-semibold text-foreground">
-                        {b?.info?.nameCommon ?? iso3}
-                      </div>
-                      <div className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
-                        {iso3}
-                        {loading ? " · loading…" : ""}
-                      </div>
+                <div className="flex min-w-0 items-center gap-2">
+                  <span className="text-2xl leading-none" aria-hidden>
+                    {flagEmoji(meta?.iso2) || "🏳️"}
+                  </span>
+                  <div className="min-w-0">
+                    <div className="truncate text-sm font-semibold text-foreground">
+                      {meta?.name ?? iso3}
                     </div>
+                    <div className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
+                      {iso3}
+                      {q?.isPending ? " · loading…" : ""}
+                      {q?.data && !q.data.covered ? " · no World Bank data" : ""}
+                    </div>
+                    {q?.isError && (
+                      <button
+                        onClick={() => q.refetch()}
+                        className="mt-1 inline-flex items-center gap-1 text-[10px] text-foreground underline decoration-dotted"
+                        title={errorMessage(q.error)}
+                      >
+                        <RotateCw className="size-2.5" />
+                        Request failed · retry
+                      </button>
+                    )}
                   </div>
                 </div>
                 {canRemove && (
                   <button
                     onClick={() => setList((cur) => cur.filter((x) => x !== iso3))}
                     className="grid size-7 shrink-0 place-items-center rounded-md text-muted-foreground hover:bg-surface hover:text-foreground"
-                    aria-label={`Remove ${b?.info?.nameCommon ?? iso3}`}
+                    aria-label={`Remove ${meta?.name ?? iso3}`}
                   >
                     <X className="size-3.5" />
                   </button>
@@ -372,18 +237,22 @@ export function CompareView({ initial, onClose }: Props) {
             );
           })}
 
-          {/* Group rows */}
-          {grouped.map(([group, rows]) => (
+          {GROUPS.map(({ group, rows }) => (
             <ContentsGroup
               key={group}
               group={group}
               rows={rows}
-              bundles={bundles}
-              winners={winners}
-              cols={list.length}
+              list={list}
+              economies={economies}
+              queries={queries}
             />
           ))}
         </div>
+        <p className="px-5 py-4 text-[10px] text-muted-foreground">
+          Source: World Bank (country API and World Development Indicators). Each cell shows the
+          latest available observation and its year; years can differ between countries and
+          indicators. Values are listed side by side and are not ranked.
+        </p>
       </div>
     </div>
   );
@@ -392,26 +261,32 @@ export function CompareView({ initial, onClose }: Props) {
 function ContentsGroup({
   group,
   rows,
-  bundles,
-  winners,
-  cols,
+  list,
+  economies,
+  queries,
 }: {
   group: string;
   rows: Row[];
-  bundles: (Bundle | null)[];
-  winners: Map<string, Set<number>>;
-  cols: number;
+  list: string[];
+  economies: UseQueryResult<Map<string, Economy>>;
+  queries: UseQueryResult<CountryIndicators>[];
 }) {
   return (
     <>
       <div
         className="sticky left-0 col-span-full border-b border-border bg-surface/60 px-4 py-2 text-[10px] font-bold uppercase tracking-widest text-primary"
-        style={{ gridColumn: `1 / span ${cols + 1}` }}
+        style={{ gridColumn: `1 / span ${list.length + 1}` }}
       >
         {group}
       </div>
       {rows.map((row) => (
-        <RowLine key={row.label} row={row} bundles={bundles} winners={winners} />
+        <RowLine
+          key={row.kind === "meta" ? row.label : row.key}
+          row={row}
+          list={list}
+          economies={economies}
+          queries={queries}
+        />
       ))}
     </>
   );
@@ -419,30 +294,53 @@ function ContentsGroup({
 
 function RowLine({
   row,
-  bundles,
-  winners,
+  list,
+  economies,
+  queries,
 }: {
   row: Row;
-  bundles: (Bundle | null)[];
-  winners: Map<string, Set<number>>;
+  list: string[];
+  economies: UseQueryResult<Map<string, Economy>>;
+  queries: UseQueryResult<CountryIndicators>[];
 }) {
-  const winSet = winners.get(row.label);
+  const label = row.kind === "meta" ? row.label : INDICATORS[row.key].label;
+  const unit = row.kind === "obs" ? INDICATORS[row.key].unit : null;
   return (
     <>
       <div className="sticky left-0 z-10 border-b border-r border-border bg-card px-4 py-2.5 text-xs font-medium text-muted-foreground">
-        {row.label}
+        {label}
+        {unit && <span className="block text-[10px] font-normal">{unit}</span>}
       </div>
-      {bundles.map((b, i) => {
-        const isWin = winSet?.has(i);
-        const value = b ? row.get(b) : "…";
+      {list.map((iso3, i) => {
+        const q = queries[i];
+        let content: React.ReactNode;
+        if (row.kind === "meta") {
+          content = economies.isPending ? (
+            "…"
+          ) : economies.isError ? (
+            <span className="text-muted-foreground">error</span>
+          ) : (
+            row.get(economies.data.get(iso3))
+          );
+        } else if (!q || q.isPending) {
+          content = "…";
+        } else if (q.isError) {
+          content = <span className="text-muted-foreground">error</span>;
+        } else {
+          const obs = q.data.values[row.key];
+          content = (
+            <>
+              <span title={formatExact(row.key, obs.value)}>{formatValue(row.key, obs.value)}</span>
+              <SourceLine obs={obs} />
+            </>
+          );
+        }
         return (
           <div
-            key={i}
-            className={`border-b border-r border-border px-4 py-2.5 text-sm tabular-nums ${
-              isWin ? "bg-primary/10 font-semibold text-primary" : "text-foreground"
-            }`}
+            key={iso3}
+            className="border-b border-r border-border px-4 py-2.5 text-sm tabular-nums text-foreground"
           >
-            {value}
+            {content}
           </div>
         );
       })}
