@@ -1,16 +1,19 @@
 import { useEffect, useMemo, useRef, useState, type ComponentType } from "react";
+import { useQuery } from "@tanstack/react-query";
 import countriesGeo from "@/data/countries-lite.json";
 import { getContinent, type Continent } from "@/data/continents";
 import {
   type ColorMode,
-  type MetricResult,
+  GEO_NAME_TO_ISO3,
   NO_DATA_COLOR,
   NON_STATE_ISO3,
+  PALETTE,
   colorForValue,
-  fetchMetricWorld,
-  getMetric,
+  getMapIndicator,
   quantileBins,
 } from "@/lib/choropleth";
+import { INDICATORS, NA, formatCompact, formatValue } from "@/lib/indicators";
+import { errorMessage, indicatorWorldQuery } from "@/lib/queries";
 
 type Props = {
   selectedIso3: string | null;
@@ -56,8 +59,12 @@ function featMeta(p: Record<string, string | number | null | undefined> | undefi
       "",
   );
   const name = String(props.ADMIN ?? props.admin ?? props.NAME ?? props.name ?? iso3);
-  return { iso3, name };
+  return { iso3: GEO_NAME_TO_ISO3[name] ?? iso3, name };
 }
+
+const isIso3 = (code: string) => /^[A-Z]{3}$/.test(code);
+
+const escapeHtml = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 function hexWithAlpha(hex: string, alpha: number) {
   const a = Math.round(Math.max(0, Math.min(1, alpha)) * 255)
@@ -72,7 +79,10 @@ function darken(hex: string, amount = 0.4) {
   const g = parseInt(h.slice(2, 4), 16);
   const b = parseInt(h.slice(4, 6), 16);
   const f = 1 - amount;
-  const toHex = (n: number) => Math.round(n * f).toString(16).padStart(2, "0");
+  const toHex = (n: number) =>
+    Math.round(n * f)
+      .toString(16)
+      .padStart(2, "0");
   return `#${toHex(r)}${toHex(g)}${toHex(b)}`;
 }
 
@@ -98,7 +108,8 @@ export function WorldGlobe({ selectedIso3, onSelect, flyTo, colorMode }: Props) 
   useEffect(() => {
     let mounted = true;
     import("react-globe.gl").then((m) => {
-      if (mounted) setGlobeComp(() => m.default as unknown as ComponentType<Record<string, unknown>>);
+      if (mounted)
+        setGlobeComp(() => m.default as unknown as ComponentType<Record<string, unknown>>);
     });
     return () => {
       mounted = false;
@@ -133,22 +144,13 @@ export function WorldGlobe({ selectedIso3, onSelect, flyTo, colorMode }: Props) 
     });
   }, []);
 
-  // Choropleth data fetch.
-  const metric = getMetric(colorMode);
-  const [metricResult, setMetricResult] = useState<MetricResult | null>(null);
-  useEffect(() => {
-    if (!metric) {
-      setMetricResult(null);
-      return;
-    }
-    let cancelled = false;
-    fetchMetricWorld(metric.indicator).then((r) => {
-      if (!cancelled) setMetricResult(r);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [metric]);
+  // Choropleth data (shared with the countries table through the query cache).
+  const metric = getMapIndicator(colorMode);
+  const metricQuery = useQuery({
+    ...indicatorWorldQuery(metric ?? "gdp"),
+    enabled: metric != null,
+  });
+  const metricResult = metric && metricQuery.data?.key === metric ? metricQuery.data : null;
 
   const choropleth = useMemo(() => {
     if (!metric || !metricResult) return null;
@@ -156,7 +158,7 @@ export function WorldGlobe({ selectedIso3, onSelect, flyTo, colorMode }: Props) 
     for (const f of features) {
       if (NON_STATE_ISO3.has(f.__iso3)) continue;
       const entry = metricResult.values.get(f.__iso3);
-      if (entry) values.push(entry.value);
+      if (entry?.value != null) values.push(entry.value);
     }
     const bins = quantileBins(values, 5);
     const fill = new Map<string, string>();
@@ -164,9 +166,10 @@ export function WorldGlobe({ selectedIso3, onSelect, flyTo, colorMode }: Props) 
       if (NON_STATE_ISO3.has(f.__iso3)) continue;
       const entry = metricResult.values.get(f.__iso3);
       if (!entry) continue;
-      fill.set(f.__iso3, colorForValue(entry.value, bins, metric.palette));
+      if (entry.value == null) continue;
+      fill.set(f.__iso3, colorForValue(entry.value, bins, PALETTE));
     }
-    return { fill, bins, year: metricResult.latestYear };
+    return { fill, bins, minYear: metricResult.minYear, maxYear: metricResult.maxYear };
   }, [metric, metricResult, features]);
 
   // Set up globe controls once the underlying instance is ready.
@@ -259,15 +262,16 @@ export function WorldGlobe({ selectedIso3, onSelect, flyTo, colorMode }: Props) 
 
   const polygonLabel = (d: object) => {
     const f = d as Feat;
+    const name = escapeHtml(f.__name);
     if (metric && metricResult) {
       const entry = metricResult.values.get(f.__iso3);
       const val =
-        NON_STATE_ISO3.has(f.__iso3) || !entry
-          ? "No data"
-          : `${metric.format(entry.value)} (${entry.year})`;
-      return `<div style="background:rgba(10,12,16,0.92);border:1px solid #2a2f36;color:#f3f4f6;padding:6px 9px;border-radius:6px;font-family:Inter,system-ui;font-size:12px"><b>${f.__name}</b><br/><span style="color:#9ca3af">${metric.label}:</span> ${val}</div>`;
+        NON_STATE_ISO3.has(f.__iso3) || !entry || entry.value == null
+          ? NA
+          : `${formatValue(metric, entry.value)} (${entry.year})`;
+      return `<div style="background:rgba(10,12,16,0.92);border:1px solid #2a2f36;color:#f3f4f6;padding:6px 9px;border-radius:6px;font-family:Inter,system-ui;font-size:12px"><b>${name}</b><br/><span style="color:#9ca3af">${escapeHtml(INDICATORS[metric].label)}:</span> ${escapeHtml(val)}</div>`;
     }
-    return `<div style="background:rgba(10,12,16,0.92);border:1px solid #2a2f36;color:#f3f4f6;padding:6px 9px;border-radius:6px;font-family:Inter,system-ui;font-size:12px">${f.__name}</div>`;
+    return `<div style="background:rgba(10,12,16,0.92);border:1px solid #2a2f36;color:#f3f4f6;padding:6px 9px;border-radius:6px;font-family:Inter,system-ui;font-size:12px">${name}</div>`;
   };
 
   return (
@@ -275,8 +279,7 @@ export function WorldGlobe({ selectedIso3, onSelect, flyTo, colorMode }: Props) 
       ref={containerRef}
       className="absolute inset-0 overflow-hidden"
       style={{
-        background:
-          "radial-gradient(ellipse at 50% 50%, #060a14 0%, #02040a 60%, #000 100%)",
+        background: "radial-gradient(ellipse at 50% 50%, #060a14 0%, #02040a 60%, #000 100%)",
       }}
       aria-label="Interactive 3D world globe"
     >
@@ -301,7 +304,8 @@ export function WorldGlobe({ selectedIso3, onSelect, flyTo, colorMode }: Props) 
           polygonsTransitionDuration={300}
           onPolygonClick={(d: object) => {
             const f = d as Feat;
-            if (f?.__iso3) onSelect(f.__iso3, f.__name);
+            // Shapes without a valid code (e.g. Somaliland, Bir Tawil) have no data to open.
+            if (f?.__iso3 && isIso3(f.__iso3)) onSelect(f.__iso3, f.__name);
           }}
           onPolygonHover={(d: object | null) => {
             const f = d as Feat | null;
@@ -317,32 +321,63 @@ export function WorldGlobe({ selectedIso3, onSelect, flyTo, colorMode }: Props) 
       <div
         className="pointer-events-none absolute inset-0"
         style={{
-          background:
-            "radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,0.55) 100%)",
+          background: "radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,0.55) 100%)",
         }}
       />
 
-      {/* Choropleth legend (mirrors map) */}
-      {choropleth && metric && (
-        <div className="pointer-events-none absolute bottom-6 left-6 z-10 rounded-md border border-border bg-background/80 px-3 py-2 text-[10px] uppercase tracking-widest text-muted-foreground backdrop-blur">
-          <div className="mb-1 flex items-center gap-2">
-            <span className="font-medium text-foreground">{metric.label}</span>
-            {choropleth.year && <span>· {choropleth.year}</span>}
+      {/* Choropleth legend */}
+      {metric && (
+        <div className="absolute bottom-6 left-6 z-10 max-w-[360px] rounded-md border border-border bg-background/80 px-3 py-2 text-[10px] uppercase tracking-widest text-muted-foreground backdrop-blur">
+          <div className="mb-1 flex flex-wrap items-center gap-x-2">
+            <span className="font-medium text-foreground">{INDICATORS[metric].label}</span>
+            <span className="normal-case tracking-normal">({INDICATORS[metric].unit})</span>
           </div>
-          <div className="flex items-center gap-1">
-            {metric.palette.map((c, i) => (
-              <span
-                key={i}
-                className="h-2 w-6 rounded-sm"
-                style={{ backgroundColor: c }}
-              />
-            ))}
-            <span
-              className="ml-2 h-2 w-6 rounded-sm border border-border"
-              style={{ backgroundColor: NO_DATA_COLOR }}
-            />
-            <span className="ml-1 normal-case tracking-normal">no data</span>
-          </div>
+          {metricQuery.isPending && <div className="normal-case tracking-normal">Loading…</div>}
+          {metricQuery.isError && !metricResult && (
+            <div className="flex items-center gap-2 normal-case tracking-normal">
+              <span>{errorMessage(metricQuery.error)}</span>
+              <button
+                onClick={() => metricQuery.refetch()}
+                className="rounded border border-border px-1.5 py-0.5 text-foreground hover:bg-surface"
+              >
+                Retry
+              </button>
+            </div>
+          )}
+          {choropleth && (
+            <>
+              <div className="flex items-center gap-1">
+                {PALETTE.map((c, i) => (
+                  <span key={i} className="h-2 w-6 rounded-sm" style={{ backgroundColor: c }} />
+                ))}
+                <span
+                  className="ml-2 h-2 w-6 rounded-sm border border-border"
+                  style={{ backgroundColor: NO_DATA_COLOR }}
+                />
+                <span className="ml-1 normal-case tracking-normal">no observation</span>
+              </div>
+              {choropleth.bins.length > 0 && (
+                <div className="mt-1 normal-case tracking-normal">
+                  Quantile breaks:{" "}
+                  {choropleth.bins.map((b) => formatCompact(metric, b)).join(" · ")}
+                </div>
+              )}
+              <div className="pointer-events-auto mt-1 normal-case tracking-normal">
+                Latest observation per country
+                {choropleth.minYear != null &&
+                  ` (${choropleth.minYear === choropleth.maxYear ? choropleth.minYear : `${choropleth.minYear}–${choropleth.maxYear}`})`}
+                {" · "}
+                <a
+                  href={`https://data.worldbank.org/indicator/${INDICATORS[metric].code}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="underline decoration-dotted hover:text-foreground"
+                >
+                  World Bank
+                </a>
+              </div>
+            </>
+          )}
         </div>
       )}
 

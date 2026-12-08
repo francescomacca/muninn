@@ -1,49 +1,36 @@
 import { useState } from "react";
-import type { CountryInfo } from "@/lib/countries";
-import type { EconomyData } from "@/lib/worldbank";
+import type { UseQueryResult } from "@tanstack/react-query";
+import { ExternalLink } from "lucide-react";
+import type { Economy } from "@/lib/countries";
+import { countryMetaUrl, type CountryIndicators } from "@/lib/worldbank";
+import { ECONOMY_INDICATORS, NA, formatValue, type IndicatorKey } from "@/lib/indicators";
 
 import { getAlliances } from "@/lib/alliances";
 import { type CountryTrade, type TradeShare } from "@/data/trade";
-import { getWorldTier, TIER_LABEL } from "@/data/world-tier";
+import { ObservationStat, QueryErrorBox, SourceLine } from "./Observation";
+import { GeoMetadata } from "./GeoMetadata";
 
 type Tab = "geo" | "eco" | "trade";
 
 type Props = {
-  country: CountryInfo;
-  economy: EconomyData | null;
-  economyLoading: boolean;
-  
+  iso3: string;
+  meta: Economy | null;
+  economies: UseQueryResult<Map<string, Economy>>;
+  indicators: UseQueryResult<CountryIndicators>;
   trade: CountryTrade | null;
-  onSelectBorder?: (iso3: string) => void;
+  onSelectCountry?: (iso3: string, name: string) => void;
 };
 
-const fmtNumber = (n: number | null | undefined, opts?: Intl.NumberFormatOptions) =>
-  n == null ? "n/a" : new Intl.NumberFormat("en-US", opts).format(n);
+// Economy tab order: the nine core indicators, with PPP shown next to nominal per capita.
+const ECONOMY_TAB: IndicatorKey[] = ECONOMY_INDICATORS.flatMap((k) =>
+  k === "gdpPerCapita" ? [k, "gdpPerCapitaPPP" as const] : [k],
+);
 
-const fmtUSD = (n: number | null) => {
-  if (n == null) return "n/a";
-  if (n >= 1e12) return `$${(n / 1e12).toFixed(2)} T`;
-  if (n >= 1e9) return `$${(n / 1e9).toFixed(1)} B`;
-  if (n >= 1e6) return `$${(n / 1e6).toFixed(0)} M`;
-  return `$${fmtNumber(n)}`;
-};
-
-const fmtPct = (n: number | null) =>
-  n == null ? "n/a" : `${n >= 0 ? "+" : ""}${n.toFixed(1)}%`;
-
-const fmtPctRaw = (n: number | null, digits = 1) =>
-  n == null ? "n/a" : `${n.toFixed(digits)}%`;
-
-export function CountryTabs({
-  country,
-  economy,
-  economyLoading,
-  
-  trade,
-  onSelectBorder,
-}: Props) {
+export function CountryTabs({ iso3, meta, economies, indicators, trade, onSelectCountry }: Props) {
   const [tab, setTab] = useState<Tab>("geo");
-  const alliances = getAlliances(country.iso3);
+  const alliances = getAlliances(iso3);
+  const data = indicators.data;
+  const notCovered = data && !data.covered;
 
   return (
     <div>
@@ -51,153 +38,138 @@ export function CountryTabs({
         <TabBtn active={tab === "geo"} onClick={() => setTab("geo")} label="Geo" />
         <TabBtn active={tab === "eco"} onClick={() => setTab("eco")} label="Economy" />
         <TabBtn active={tab === "trade"} onClick={() => setTab("trade")} label="Trade" />
-        
       </nav>
 
       <div className="px-5 py-5">
+        {notCovered && (
+          <p className="mb-4 rounded-md border border-border bg-surface px-3 py-2 text-xs text-muted-foreground">
+            The World Bank publishes no data for this territory, so every value is n/a.
+          </p>
+        )}
+
         {tab === "geo" && (
           <div className="space-y-5">
-            <Grid2>
-              <Stat label="Region" value={country.region} />
-              <Stat label="Subregion" value={country.subregion} />
-              <Stat label="Capital" value={country.capital} />
-              <Stat label="Area" value={`${fmtNumber(country.area)} km²`} />
-            </Grid2>
-            <Section title="Official languages">
-              <ChipList items={country.languages.length ? country.languages : ["n/a"]} />
-            </Section>
+            {economies.isPending ? (
+              <Skeleton rows={2} />
+            ) : economies.isError ? (
+              <QueryErrorBox
+                what="country details"
+                error={economies.error}
+                onRetry={() => economies.refetch()}
+              />
+            ) : (
+              <div>
+                <Grid2>
+                  <Stat label="Capital" value={meta?.capital ?? NA} />
+                  <Stat label="Region (World Bank)" value={meta?.region ?? NA} />
+                </Grid2>
+                <SourceFooter>
+                  Name, capital and region:{" "}
+                  <SourceLink href={countryMetaUrl(meta?.iso2)}>World Bank country API</SourceLink>
+                </SourceFooter>
+              </div>
+            )}
+
+            {indicators.isPending ? (
+              <Skeleton rows={2} />
+            ) : indicators.isError ? (
+              <QueryErrorBox
+                what="population and area"
+                error={indicators.error}
+                onRetry={() => indicators.refetch()}
+              />
+            ) : (
+              <Grid2>
+                <ObservationStat indicator="population" obs={indicators.data.values.population} />
+                <ObservationStat indicator="surfaceArea" obs={indicators.data.values.surfaceArea} />
+              </Grid2>
+            )}
+
+            <GeoMetadata iso3={iso3} economies={economies.data} onSelectCountry={onSelectCountry} />
+
             <Section title="International alliances">
               <ChipList
                 items={alliances.length ? alliances : ["No major alliance recorded"]}
                 accent={alliances.length > 0}
               />
             </Section>
-            <Section title="Land borders">
-              {country.borders.length ? (
-                <ChipList
-                  items={country.borders}
-                  onItemClick={(iso3) => onSelectBorder?.(iso3)}
-                />
-              ) : (
-                <ChipList items={["Island state / no borders"]} />
-              )}
-            </Section>
           </div>
         )}
 
         {tab === "eco" && (
           <div className="space-y-5">
-            {economyLoading && <Skeleton />}
-            {!economyLoading && economy && (
+            {indicators.isPending && <Skeleton rows={6} />}
+            {indicators.isError && (
+              <QueryErrorBox
+                what="economic indicators"
+                error={indicators.error}
+                onRetry={() => indicators.refetch()}
+              />
+            )}
+            {data && (
               <>
                 <Grid2>
-                  <Stat label="GDP" value={fmtUSD(economy.gdp)} mono />
-                  <Stat label="GDP per capita" value={fmtUSD(economy.gdpPerCapita)} mono />
-                  <Stat
-                    label="GDP per capita (PPP)"
-                    value={fmtUSD(economy.gdpPerCapitaPPP)}
-                    mono
-                   
-                  />
-                  <Stat
-                    label="GDP growth"
-                    value={fmtPct(economy.gdpGrowth)}
-                    mono
-                    tone={economy.gdpGrowth == null ? "neutral" : economy.gdpGrowth >= 0 ? "positive" : "negative"}
-                   
-                  />
-                  <Stat
-                    label="Inflation"
-                    value={fmtPct(economy.inflation)}
-                    mono
-                    tone={economy.inflation == null ? "neutral" : economy.inflation > 5 ? "negative" : "neutral"}
-                   
-                  />
-                  <Stat
-                    label="Unemployment"
-                    value={economy.unemployment == null ? "n/a" : `${economy.unemployment.toFixed(1)}%`}
-                    mono
-                   
-                  />
-                  <Stat
-                    label="Gini index"
-                    value={economy.gini == null ? "n/a" : economy.gini.toFixed(1)}
-                    mono
-                    tone={economy.gini == null ? "neutral" : economy.gini > 40 ? "negative" : "positive"}
-                   
-                  />
-                  <Stat
-                    label="Public debt (% GDP)"
-                    value={fmtPctRaw(economy.govDebtPctGdp)}
-                    mono
-                    tone={
-                      economy.govDebtPctGdp == null
-                        ? "neutral"
-                        : economy.govDebtPctGdp > 90
-                          ? "negative"
-                          : economy.govDebtPctGdp < 60
-                            ? "positive"
-                            : "neutral"
-                    }
-                   
-                  />
-                  <Stat label="Currency" value={country.currencies[0] ?? "n/a"} />
-                  <Stat label="World classification" value={`${getWorldTier(country.iso3)}° — ${TIER_LABEL[getWorldTier(country.iso3)]}`} />
+                  {ECONOMY_TAB.map((k) => (
+                    <ObservationStat key={k} indicator={k} obs={data.values[k]} />
+                  ))}
                 </Grid2>
-                <SourceFooter text={`Source: World Bank · latest available year ${economy.year ?? "—"}`} />
+                <SourceFooter>
+                  Source: World Bank, World Development Indicators. Each value is the latest
+                  available observation; years differ between indicators.
+                </SourceFooter>
               </>
-            )}
-            {!economyLoading && !economy && (
-              <p className="text-sm text-muted-foreground">Economic data not available.</p>
             )}
           </div>
         )}
 
         {tab === "trade" && (
           <div className="space-y-5">
-            {economyLoading && <Skeleton />}
-            {!economyLoading && economy && (
-              <>
-                <TradeBalance
-                  exports={economy.exports}
-                  imports={economy.imports}
-                  tradePctGdp={economy.tradePctGdp}
-                />
-                {trade ? (
-                  <>
-                    <Section title="Top exports (top 5)">
-                      <ShareList items={trade.topExports} accent="positive" />
-                    </Section>
-                    <Section title="Top imports (top 5)">
-                      <ShareList items={trade.topImports} accent="negative" />
-                    </Section>
-                    <Section title="Export partners">
-                      <ShareList items={trade.exportPartners} accent="primary" />
-                    </Section>
-                    <Section title="Import partners">
-                      <ShareList items={trade.importPartners} accent="primary" />
-                    </Section>
-                    <SourceFooter text="Sources: World Bank · OEC / UN Comtrade (~2022-2023)" />
-                  </>
-                              ) : (
-                  <p className="text-sm text-muted-foreground">
-                    Detailed goods and partner data not available for this country.
-                  </p>
-                )}
-              </>
+            {indicators.isPending && <Skeleton rows={4} />}
+            {indicators.isError && (
+              <QueryErrorBox
+                what="trade indicators"
+                error={indicators.error}
+                onRetry={() => indicators.refetch()}
+              />
             )}
-            {!economyLoading && !economy && (
-              <p className="text-sm text-muted-foreground">Trade data not available.</p>
+            {data && <TradeBalance data={data} />}
+            {trade ? (
+              <>
+                <Section title="Top exports (top 5)">
+                  <ShareList items={trade.topExports} />
+                </Section>
+                <Section title="Top imports (top 5)">
+                  <ShareList items={trade.topImports} />
+                </Section>
+                <Section title="Export partners">
+                  <ShareList items={trade.exportPartners} />
+                </Section>
+                <Section title="Import partners">
+                  <ShareList items={trade.importPartners} />
+                </Section>
+                <SourceFooter>Products and partners: OEC / UN Comtrade (~2022-2023)</SourceFooter>
+              </>
+            ) : (
+              <p className="text-sm text-muted-foreground">
+                Detailed goods and partner data not available for this country.
+              </p>
             )}
           </div>
         )}
-
       </div>
     </div>
   );
 }
 
-function TabBtn({ active, onClick, label }: { active: boolean; onClick: () => void; label: string }) {
+function TabBtn({
+  active,
+  onClick,
+  label,
+}: {
+  active: boolean;
+  onClick: () => void;
+  label: string;
+}) {
   return (
     <button
       onClick={onClick}
@@ -216,25 +188,13 @@ function Grid2({ children }: { children: React.ReactNode }) {
   return <div className="grid grid-cols-2 gap-2">{children}</div>;
 }
 
-function Stat({
-  label,
-  value,
-  mono,
-  tone = "neutral",
-}: {
-  label: string;
-  value: string;
-  mono?: boolean;
-  tone?: "neutral" | "positive" | "negative";
-}) {
-  const toneClass =
-    tone === "positive" ? "text-positive" : tone === "negative" ? "text-negative" : "text-foreground";
+function Stat({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-md border border-border bg-surface px-3 py-2">
-      <span className="block text-[10px] uppercase tracking-widest text-muted-foreground">{label}</span>
-      <span className={`mt-1 block text-sm ${mono ? "font-mono tabular" : "font-medium"} ${toneClass}`}>
-        {value}
+      <span className="block text-[10px] uppercase tracking-widest text-muted-foreground">
+        {label}
       </span>
+      <span className="mt-1 block text-sm font-medium text-foreground">{value}</span>
     </div>
   );
 }
@@ -242,126 +202,123 @@ function Stat({
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section>
-      <h3 className="mb-2 text-[10px] font-bold uppercase tracking-widest text-muted-foreground">{title}</h3>
+      <h3 className="mb-2 text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
+        {title}
+      </h3>
       {children}
     </section>
   );
 }
 
-function ChipList({
-  items,
-  accent,
-  onItemClick,
-}: {
-  items: string[];
-  accent?: boolean;
-  onItemClick?: (item: string) => void;
-}) {
-  const clickable = !!onItemClick;
-  const Tag = clickable ? "button" : "span";
+function ChipList({ items, accent }: { items: string[]; accent?: boolean }) {
   return (
     <div className="flex flex-wrap gap-1.5">
       {items.map((it) => (
-        <Tag
+        <span
           key={it}
-          onClick={clickable ? () => onItemClick!(it) : undefined}
           className={`rounded-sm px-2 py-1 text-[11px] font-medium ${
             accent
               ? "bg-accent/10 text-accent ring-1 ring-accent/30"
-              : clickable
-                ? "bg-surface text-foreground ring-1 ring-border hover:bg-primary/10 hover:text-primary cursor-pointer transition-colors"
-                : "bg-surface text-foreground ring-1 ring-border"
+              : "bg-surface text-foreground ring-1 ring-border"
           }`}
         >
           {it}
-        </Tag>
+        </span>
       ))}
     </div>
   );
 }
 
-
-function TradeBalance({
-  exports: exp,
-  imports: imp,
-  tradePctGdp,
-}: {
-  exports: number | null;
-  imports: number | null;
-  tradePctGdp: number | null;
-}) {
-  const balance = exp != null && imp != null ? exp - imp : null;
+function TradeBalance({ data }: { data: CountryIndicators }) {
+  const exp = data.values.exportsUsd;
+  const imp = data.values.importsUsd;
+  // A balance is only meaningful when both flows refer to the same year.
+  const sameYear = exp.value != null && imp.value != null && exp.year === imp.year;
+  const balance = sameYear ? exp.value! - imp.value! : null;
   const status =
     balance == null
-      ? "Trade balance unavailable"
+      ? exp.value != null && imp.value != null
+        ? "Exports and imports refer to different years"
+        : "Trade balance unavailable"
       : balance > 0
-        ? "Net exporter"
+        ? `Exports exceed imports (${exp.year})`
         : balance < 0
-          ? "Net importer"
-          : "Balanced trade";
+          ? `Imports exceed exports (${exp.year})`
+          : `Exports equal imports (${exp.year})`;
 
   return (
     <div className="space-y-3">
       <div className="rounded-lg border-l-2 border-primary bg-surface px-4 py-3">
-        <span className="text-[10px] uppercase tracking-widest text-muted-foreground">Trade balance</span>
+        <span className="text-[10px] uppercase tracking-widest text-muted-foreground">
+          Trade balance (goods and services)
+        </span>
         <p className="mt-1 text-sm font-medium text-foreground">{status}</p>
+        {balance != null && (
+          <p className="mt-0.5 font-mono text-sm tabular text-foreground">
+            {formatValue("exportsUsd", balance)}
+          </p>
+        )}
+        {balance != null && <SourceLine obs={exp} />}
       </div>
       <Grid2>
-        <Stat label="Total exports" value={fmtUSD(exp)} mono tone="positive" />
-        <Stat label="Total imports" value={fmtUSD(imp)} mono tone="negative" />
-        <Stat
-          label="Trade balance"
-          value={fmtUSD(balance)}
-          mono
-          tone={balance == null ? "neutral" : balance >= 0 ? "positive" : "negative"}
-        />
-        <Stat label="Openness (% GDP)" value={fmtPctRaw(tradePctGdp, 0)} mono />
+        <ObservationStat indicator="exportsUsd" obs={exp} label="Total exports" />
+        <ObservationStat indicator="importsUsd" obs={imp} label="Total imports" />
+        <ObservationStat indicator="tradePctGdp" obs={data.values.tradePctGdp} />
       </Grid2>
     </div>
   );
 }
 
-function ShareList({
-  items,
-  accent = "primary",
-}: {
-  items: TradeShare[];
-  accent?: "primary" | "positive" | "negative";
-}) {
-  const barColor =
-    accent === "positive" ? "bg-positive" : accent === "negative" ? "bg-negative" : "bg-primary";
+function ShareList({ items }: { items: TradeShare[] }) {
   const max = Math.max(...items.map((i) => i.share), 1);
   return (
-    <div className="space-y-2">
-      <ul className="space-y-2">
-        {items.map((it) => {
-          const pct = (it.share / max) * 100;
-          return (
-            <li key={it.name}>
-              <div className="mb-1 flex items-baseline justify-between gap-2 text-xs">
-                <span className="truncate text-foreground">{it.name}</span>
-                <span className="font-mono tabular text-muted-foreground">{it.share.toFixed(1)}%</span>
-              </div>
-              <div className="h-1 w-full overflow-hidden rounded-full bg-surface-elevated">
-                <div className={`h-full rounded-full ${barColor} transition-all`} style={{ width: `${pct}%` }} />
-              </div>
-            </li>
-          );
-        })}
-      </ul>
-    </div>
+    <ul className="space-y-2">
+      {items.map((it) => {
+        const pct = (it.share / max) * 100;
+        return (
+          <li key={it.name}>
+            <div className="mb-1 flex items-baseline justify-between gap-2 text-xs">
+              <span className="truncate text-foreground">{it.name}</span>
+              <span className="font-mono tabular text-muted-foreground">
+                {it.share.toFixed(1)}%
+              </span>
+            </div>
+            <div className="h-1 w-full overflow-hidden rounded-full bg-surface-elevated">
+              <div
+                className="h-full rounded-full bg-primary transition-all"
+                style={{ width: `${pct}%` }}
+              />
+            </div>
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 
-function SourceFooter({ text }: { text: string }) {
-  return <p className="text-[10px] uppercase tracking-widest text-muted-foreground">{text}</p>;
+function SourceLink({ href, children }: { href: string; children: React.ReactNode }) {
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noreferrer"
+      className="inline-flex items-center gap-0.5 underline decoration-dotted underline-offset-2 hover:text-foreground"
+    >
+      {children}
+      <ExternalLink className="size-2.5" />
+    </a>
+  );
 }
 
-function Skeleton() {
+function SourceFooter({ children }: { children: React.ReactNode }) {
+  return <p className="mt-2 text-[10px] text-muted-foreground">{children}</p>;
+}
+
+function Skeleton({ rows }: { rows: number }) {
   return (
     <div className="grid grid-cols-2 gap-2">
-      {Array.from({ length: 6 }).map((_, i) => (
-        <div key={i} className="h-14 animate-pulse rounded-md bg-surface" />
+      {Array.from({ length: rows }).map((_, i) => (
+        <div key={i} className="h-16 animate-pulse rounded-md bg-surface" />
       ))}
     </div>
   );

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { Rail } from "@/components/Rail";
 import { TopBar } from "@/components/TopBar";
@@ -6,9 +7,8 @@ import { WorldGlobe } from "@/components/WorldGlobe";
 import { CountryPanel } from "@/components/CountryPanel";
 import { CompareView } from "@/components/CompareView";
 import { CountriesTable } from "@/components/CountriesTable";
-import { fetchCountry } from "@/lib/countries";
-import type { CountryInfo } from "@/lib/countries";
 import type { ColorMode } from "@/lib/choropleth";
+import { economiesQuery } from "@/lib/queries";
 
 const DEFAULT_COMPARE = ["USA", "CHN"];
 
@@ -19,12 +19,12 @@ export const Route = createFileRoute("/")({
       {
         name: "description",
         content:
-          "Explore every country in the world: geopolitics, economy and human rights.",
+          "Explore every country in the world: geography and macroeconomic indicators from the World Bank.",
       },
       { property: "og:title", content: "Muninn" },
       {
         property: "og:description",
-        content: "Geopolitics, economy and human rights for every country in the world.",
+        content: "Geography and macroeconomic indicators for every country in the world.",
       },
     ],
   }),
@@ -33,7 +33,6 @@ export const Route = createFileRoute("/")({
 
 function Index() {
   const [selected, setSelected] = useState<{ iso3: string; name: string } | null>(null);
-  const [info, setInfo] = useState<CountryInfo | null>(null);
 
   const [flyTo, setFlyTo] = useState<{ lng: number; lat: number; zoom?: number } | null>(null);
   const [compareOpen, setCompareOpen] = useState(false);
@@ -46,27 +45,30 @@ function Index() {
 
   const handleClose = () => {
     setSelected(null);
-    setInfo(null);
   };
 
-  const handleSearchPick = (s: { iso3: string; name: string; lat: number; lng: number }) => {
+  const handleSearchPick = (s: {
+    iso3: string;
+    name: string;
+    lat: number | null;
+    lng: number | null;
+  }) => {
     setSelected({ iso3: s.iso3, name: s.name });
-    setFlyTo({ lng: s.lng, lat: s.lat, zoom: 4 });
+    // The World Bank publishes capital-city coordinates; fly there when available.
+    if (s.lat != null && s.lng != null) setFlyTo({ lng: s.lng, lat: s.lat, zoom: 4 });
+  };
+
+  // Neighbouring countries (Geo tab): select and fly to the capital published by the World Bank.
+  const economies = useQuery(economiesQuery());
+  const handleNeighbourPick = (iso3: string, name: string) => {
+    setSelected({ iso3, name });
+    const ll = economies.data?.get(iso3)?.capitalLatLng;
+    if (ll) setFlyTo({ lat: ll[0], lng: ll[1], zoom: 4 });
   };
 
   const handleTablePick = (iso3: string, name: string) => {
     setSelected({ iso3, name });
     setTableOpen(false);
-  };
-
-  const handleBorderSelect = async (iso3: string) => {
-    const c = await fetchCountry(iso3);
-    if (c) {
-      setSelected({ iso3: c.iso3, name: c.nameCommon });
-      setFlyTo({ lng: c.latlng[1], lat: c.latlng[0], zoom: 4 });
-    } else {
-      setSelected({ iso3, name: iso3 });
-    }
   };
 
   const compareInitial = selected?.iso3
@@ -95,7 +97,7 @@ function Index() {
 
       <main className="relative flex flex-1 flex-col overflow-hidden">
         <TopBar
-          selected={info}
+          selected={selected}
           onPick={handleSearchPick}
           onOpenCompare={() => {
             setCompareOpen(true);
@@ -117,10 +119,7 @@ function Index() {
               iso3={selected.iso3}
               fallbackName={selected.name}
               onClose={handleClose}
-              onLoaded={(c) => {
-                setInfo(c);
-              }}
-              onSelectBorder={handleBorderSelect}
+              onSelectCountry={handleNeighbourPick}
             />
           )}
           {!selected && !compareOpen && !tableOpen && (
