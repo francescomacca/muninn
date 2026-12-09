@@ -39,27 +39,27 @@
 :root {
   --radius: 0.5rem;
   /* Analytical Command — dark, ambra primary, verde accent */
-  --background: oklch(0.16 0.005 270);          /* zinc-950 */
-  --foreground: oklch(0.93 0.005 270);          /* zinc-200 */
-  --surface: oklch(0.20 0.006 270);             /* zinc-900 */
-  --surface-elevated: oklch(0.24 0.006 270);    /* zinc-800 */
-  --card: oklch(0.20 0.006 270);
+  --background: oklch(0.16 0.005 270); /* zinc-950 */
+  --foreground: oklch(0.93 0.005 270); /* zinc-200 */
+  --surface: oklch(0.2 0.006 270); /* zinc-900 */
+  --surface-elevated: oklch(0.24 0.006 270); /* zinc-800 */
+  --card: oklch(0.2 0.006 270);
   --card-foreground: oklch(0.93 0.005 270);
-  --popover: oklch(0.20 0.006 270);
+  --popover: oklch(0.2 0.006 270);
   --popover-foreground: oklch(0.93 0.005 270);
-  --primary: oklch(0.78 0.16 75);               /* amber-500 */
+  --primary: oklch(0.78 0.16 75); /* amber-500 */
   --primary-foreground: oklch(0.16 0.005 270);
   --secondary: oklch(0.24 0.006 270);
   --secondary-foreground: oklch(0.93 0.005 270);
   --muted: oklch(0.24 0.006 270);
-  --muted-foreground: oklch(0.62 0.012 270);    /* zinc-500 */
-  --accent: oklch(0.72 0.17 160);               /* emerald-500 */
+  --muted-foreground: oklch(0.62 0.012 270); /* zinc-500 */
+  --accent: oklch(0.72 0.17 160); /* emerald-500 */
   --accent-foreground: oklch(0.16 0.005 270);
   --positive: oklch(0.72 0.17 160);
   --negative: oklch(0.65 0.22 25);
   --destructive: oklch(0.65 0.22 25);
   --destructive-foreground: oklch(0.98 0.005 270);
-  --border: oklch(0.25 0.006 270);              /* zinc-800/900 */
+  --border: oklch(0.25 0.006 270); /* zinc-800/900 */
   --input: oklch(0.24 0.006 270);
   --ring: oklch(0.78 0.16 75);
 
@@ -67,11 +67,11 @@
      Cinematic intelligence-dashboard tones with brighter inner stops
      for soft volumetric lighting. */
   --continent-na: oklch(0.42 0.16 25);
-  --continent-na-to: oklch(0.60 0.20 22);
+  --continent-na-to: oklch(0.6 0.2 22);
   --continent-na-hover: oklch(0.52 0.19 25);
-  --continent-na-hover-to: oklch(0.70 0.22 22);
+  --continent-na-hover-to: oklch(0.7 0.22 22);
   --continent-na-selected: oklch(0.62 0.22 25);
-  --continent-na-selected-to: oklch(0.80 0.22 22);
+  --continent-na-selected-to: oklch(0.8 0.22 22);
 
   --continent-sa: oklch(0.55 0.14 80);
   --continent-sa-to: oklch(0.78 0.17 88);
@@ -80,35 +80,35 @@
   --continent-sa-selected: oklch(0.74 0.18 80);
   --continent-sa-selected-to: oklch(0.92 0.19 88);
 
-  --continent-eu: oklch(0.40 0.16 255);
-  --continent-eu-to: oklch(0.62 0.20 245);
-  --continent-eu-hover: oklch(0.50 0.18 255);
+  --continent-eu: oklch(0.4 0.16 255);
+  --continent-eu-to: oklch(0.62 0.2 245);
+  --continent-eu-hover: oklch(0.5 0.18 255);
   --continent-eu-hover-to: oklch(0.72 0.22 245);
-  --continent-eu-selected: oklch(0.60 0.21 255);
-  --continent-eu-selected-to: oklch(0.80 0.22 245);
+  --continent-eu-selected: oklch(0.6 0.21 255);
+  --continent-eu-selected-to: oklch(0.8 0.22 245);
 
   --continent-af: oklch(0.45 0.14 155);
   --continent-af-to: oklch(0.66 0.18 148);
   --continent-af-hover: oklch(0.55 0.16 155);
   --continent-af-hover-to: oklch(0.74 0.19 148);
   --continent-af-selected: oklch(0.65 0.19 155);
-  --continent-af-selected-to: oklch(0.82 0.20 148);
+  --continent-af-selected-to: oklch(0.82 0.2 148);
 
   --continent-as: oklch(0.42 0.16 305);
-  --continent-as-to: oklch(0.62 0.20 295);
+  --continent-as-to: oklch(0.62 0.2 295);
   --continent-as-hover: oklch(0.52 0.18 305);
   --continent-as-hover-to: oklch(0.72 0.22 295);
   --continent-as-selected: oklch(0.62 0.21 305);
-  --continent-as-selected-to: oklch(0.80 0.22 295);
+  --continent-as-selected-to: oklch(0.8 0.22 295);
 
-  --continent-oc: oklch(0.55 0.10 60);
+  --continent-oc: oklch(0.55 0.1 60);
   --continent-oc-to: oklch(0.74 0.13 55);
   --continent-oc-hover: oklch(0.65 0.12 60);
   --continent-oc-hover-to: oklch(0.82 0.14 55);
   --continent-oc-selected: oklch(0.74 0.14 60);
   --continent-oc-selected-to: oklch(0.88 0.15 55);
 
-  --continent-unknown: oklch(0.30 0.005 270);
+  --continent-unknown: oklch(0.3 0.005 270);
   --continent-unknown-to: oklch(0.38 0.006 270);
 }
 
@@ -122,19 +122,26 @@
     border-color: var(--color-border);
   }
 
-  html, body, #root {
+  html,
+  body,
+  #root {
     height: 100%;
   }
 
   html {
     background-color: #02040a;
     background-image:
-      radial-gradient(60% 45% at 18% 38%, rgba(190, 50, 60, 0.10), transparent 65%),
+      radial-gradient(60% 45% at 18% 38%, rgba(190, 50, 60, 0.1), transparent 65%),
       radial-gradient(55% 45% at 52% 32%, rgba(70, 130, 200, 0.11), transparent 65%),
-      radial-gradient(60% 50% at 78% 58%, rgba(120, 80, 200, 0.10), transparent 65%),
+      radial-gradient(60% 50% at 78% 58%, rgba(120, 80, 200, 0.1), transparent 65%),
       radial-gradient(120% 90% at 50% 50%, #0b1220 0%, #081018 45%, #02040a 100%),
       url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='48' height='48'><rect width='48' height='48' fill='none' stroke='%23162540' stroke-width='0.6' opacity='0.35'/></svg>");
-    background-size: auto, auto, auto, auto, 48px 48px;
+    background-size:
+      auto,
+      auto,
+      auto,
+      auto,
+      48px 48px;
     background-attachment: fixed;
   }
 
@@ -158,9 +165,12 @@
       repeating-linear-gradient(to right, rgba(120, 160, 200, 0.035) 0 1px, transparent 1px 80px),
       repeating-linear-gradient(to bottom, rgba(120, 160, 200, 0.035) 0 1px, transparent 1px 80px),
       url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 0.045 0'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");
-    background-size: auto, auto, auto, 160px 160px;
+    background-size:
+      auto,
+      auto,
+      auto,
+      160px 160px;
   }
-
 
   .tabular {
     font-variant-numeric: tabular-nums;

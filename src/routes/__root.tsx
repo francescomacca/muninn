@@ -74,14 +74,26 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "Muninn — Global Intelligence Dashboard" },
-      { name: "description", content: "Muninn is a global intelligence dashboard that lets you explore economic and trade data for every country in the world." },
+      {
+        name: "description",
+        content:
+          "Muninn is a global intelligence dashboard that lets you explore economic and trade data for every country in the world.",
+      },
       { name: "author", content: "Muninn" },
       { property: "og:title", content: "Muninn" },
-      { property: "og:description", content: "Muninn is a global intelligence dashboard that lets you explore economic and trade data for every country in the world." },
+      {
+        property: "og:description",
+        content:
+          "Muninn is a global intelligence dashboard that lets you explore economic and trade data for every country in the world.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
       { name: "twitter:title", content: "Muninn" },
-      { name: "twitter:description", content: "Muninn is a global intelligence dashboard that lets you explore economic and trade data for every country in the world." },
+      {
+        name: "twitter:description",
+        content:
+          "Muninn is a global intelligence dashboard that lets you explore economic and trade data for every country in the world.",
+      },
     ],
     links: [
       {
