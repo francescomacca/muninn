@@ -12,7 +12,7 @@ import {
   type IndicatorKey,
 } from "@/lib/indicators";
 import { countryIndicatorsQuery, economiesQuery, errorMessage } from "@/lib/queries";
-import type { CountryIndicators } from "@/lib/worldbank";
+import { INCOME_CLASSIFICATION, type CountryIndicators } from "@/lib/worldbank";
 import { SourceLine } from "./Observation";
 
 type Suggestion = { iso3: string; name: string };
@@ -37,6 +37,11 @@ const GROUPS: { group: string; rows: Row[] }[] = [
     rows: [
       { kind: "meta", label: "Capital", get: (m) => m?.capital ?? NA },
       { kind: "meta", label: "Region (World Bank)", get: (m) => m?.region ?? NA },
+      {
+        kind: "meta",
+        label: `Income group (World Bank, ${INCOME_CLASSIFICATION.fiscalYear})`,
+        get: (m) => m?.incomeLevel ?? NA,
+      },
       ...GEO_INDICATORS.map((key): Row => ({ kind: "obs", key })),
     ],
   },
@@ -248,7 +253,17 @@ export function CompareView({ initial, onClose }: Props) {
         <p className="px-5 py-4 text-[10px] text-muted-foreground">
           Source: World Bank (country API and World Development Indicators). Each cell shows the
           latest available observation and its year; years can differ between countries and
-          indicators. Values are listed side by side and are not ranked.
+          indicators. Income groups follow the{" "}
+          <a
+            href={INCOME_CLASSIFICATION.url}
+            target="_blank"
+            rel="noreferrer"
+            className="underline decoration-dotted hover:text-foreground"
+          >
+            World Bank {INCOME_CLASSIFICATION.fiscalYear} classification
+          </a>{" "}
+          (GNI per capita {INCOME_CLASSIFICATION.gniYear}, Atlas method). Values are listed side by
+          side and are not ranked.
         </p>
       </div>
     </div>

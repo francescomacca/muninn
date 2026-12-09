@@ -2,7 +2,7 @@ import { useState } from "react";
 import type { UseQueryResult } from "@tanstack/react-query";
 import { ExternalLink } from "lucide-react";
 import type { Economy } from "@/lib/countries";
-import { countryMetaUrl, type CountryIndicators } from "@/lib/worldbank";
+import { INCOME_CLASSIFICATION, countryMetaUrl, type CountryIndicators } from "@/lib/worldbank";
 import { ECONOMY_INDICATORS, NA, formatValue, type IndicatorKey } from "@/lib/indicators";
 
 import { getAlliances } from "@/lib/alliances";
@@ -62,10 +62,19 @@ export function CountryTabs({ iso3, meta, economies, indicators, trade, onSelect
                 <Grid2>
                   <Stat label="Capital" value={meta?.capital ?? NA} />
                   <Stat label="Region (World Bank)" value={meta?.region ?? NA} />
+                  <Stat
+                    label={`Income group (${INCOME_CLASSIFICATION.fiscalYear})`}
+                    value={meta?.incomeLevel ?? NA}
+                  />
                 </Grid2>
                 <SourceFooter>
                   Name, capital and region:{" "}
-                  <SourceLink href={countryMetaUrl(meta?.iso2)}>World Bank country API</SourceLink>
+                  <SourceLink href={countryMetaUrl(meta?.iso2)}>World Bank country API</SourceLink>.
+                  Income group:{" "}
+                  <SourceLink href={INCOME_CLASSIFICATION.url}>
+                    World Bank {INCOME_CLASSIFICATION.fiscalYear} classification
+                  </SourceLink>{" "}
+                  (GNI per capita {INCOME_CLASSIFICATION.gniYear}, Atlas method).
                 </SourceFooter>
               </div>
             )}
