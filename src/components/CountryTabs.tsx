@@ -6,7 +6,6 @@ import { INCOME_CLASSIFICATION, countryMetaUrl, type CountryIndicators } from "@
 import { ECONOMY_INDICATORS, NA, formatValue, type IndicatorKey } from "@/lib/indicators";
 
 import { COVERED_ORGANIZATIONS, MEMBERSHIPS_CHECKED, getMemberships } from "@/lib/alliances";
-import { type CountryTrade, type TradeShare } from "@/data/trade";
 import { ObservationStat, QueryErrorBox, SourceLine } from "./Observation";
 import { GeoMetadata } from "./GeoMetadata";
 
@@ -17,7 +16,6 @@ type Props = {
   meta: Economy | null;
   economies: UseQueryResult<Map<string, Economy>>;
   indicators: UseQueryResult<CountryIndicators>;
-  trade: CountryTrade | null;
   onSelectCountry?: (iso3: string, name: string) => void;
 };
 
@@ -26,7 +24,7 @@ const ECONOMY_TAB: IndicatorKey[] = ECONOMY_INDICATORS.flatMap((k) =>
   k === "gdpPerCapita" ? [k, "gdpPerCapitaPPP" as const] : [k],
 );
 
-export function CountryTabs({ iso3, meta, economies, indicators, trade, onSelectCountry }: Props) {
+export function CountryTabs({ iso3, meta, economies, indicators, onSelectCountry }: Props) {
   const [tab, setTab] = useState<Tab>("geo");
   const memberships = getMemberships(iso3);
   const data = indicators.data;
@@ -163,26 +161,11 @@ export function CountryTabs({ iso3, meta, economies, indicators, trade, onSelect
               />
             )}
             {data && <TradeBalance data={data} />}
-            {trade ? (
-              <>
-                <Section title="Top exports (top 5)">
-                  <ShareList items={trade.topExports} />
-                </Section>
-                <Section title="Top imports (top 5)">
-                  <ShareList items={trade.topImports} />
-                </Section>
-                <Section title="Export partners">
-                  <ShareList items={trade.exportPartners} />
-                </Section>
-                <Section title="Import partners">
-                  <ShareList items={trade.importPartners} />
-                </Section>
-                <SourceFooter>Products and partners: OEC / UN Comtrade (~2022-2023)</SourceFooter>
-              </>
-            ) : (
-              <p className="text-sm text-muted-foreground">
-                Detailed goods and partner data not available for this country.
-              </p>
+            {data && (
+              <SourceFooter>
+                Source: World Bank, World Development Indicators. Each value is the latest available
+                observation; years differ between indicators.
+              </SourceFooter>
             )}
           </div>
         )}
@@ -277,33 +260,6 @@ function TradeBalance({ data }: { data: CountryIndicators }) {
         <ObservationStat indicator="tradePctGdp" obs={data.values.tradePctGdp} />
       </Grid2>
     </div>
-  );
-}
-
-function ShareList({ items }: { items: TradeShare[] }) {
-  const max = Math.max(...items.map((i) => i.share), 1);
-  return (
-    <ul className="space-y-2">
-      {items.map((it) => {
-        const pct = (it.share / max) * 100;
-        return (
-          <li key={it.name}>
-            <div className="mb-1 flex items-baseline justify-between gap-2 text-xs">
-              <span className="truncate text-foreground">{it.name}</span>
-              <span className="font-mono tabular text-muted-foreground">
-                {it.share.toFixed(1)}%
-              </span>
-            </div>
-            <div className="h-1 w-full overflow-hidden rounded-full bg-surface-elevated">
-              <div
-                className="h-full rounded-full bg-primary transition-all"
-                style={{ width: `${pct}%` }}
-              />
-            </div>
-          </li>
-        );
-      })}
-    </ul>
   );
 }
 

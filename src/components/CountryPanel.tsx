@@ -2,7 +2,6 @@ import { useQuery } from "@tanstack/react-query";
 import { X } from "lucide-react";
 import { countryIndicatorsQuery, economiesQuery } from "@/lib/queries";
 
-import { getTrade } from "@/data/trade";
 import { CountryTabs } from "./CountryTabs";
 
 type Props = {
@@ -18,7 +17,6 @@ export function CountryPanel({ iso3, fallbackName, onClose, onSelectCountry }: P
   const economies = useQuery(economiesQuery());
   const indicators = useQuery(countryIndicatorsQuery(iso3));
   const meta = economies.data?.get(iso3) ?? null;
-  const trade = getTrade(iso3);
 
   return (
     <aside className="absolute right-0 top-0 z-20 flex h-full w-full flex-col border-l border-border bg-card shadow-2xl md:w-[440px]">
@@ -49,7 +47,6 @@ export function CountryPanel({ iso3, fallbackName, onClose, onSelectCountry }: P
           meta={meta}
           economies={economies}
           indicators={indicators}
-          trade={trade}
           onSelectCountry={onSelectCountry}
         />
       </div>
