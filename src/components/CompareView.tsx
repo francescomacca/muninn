@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useQueries, useQuery, type UseQueryResult } from "@tanstack/react-query";
 import { Search, X, Plus, GitCompare, RotateCw } from "lucide-react";
-import { flagEmoji, matchesCountry, type Economy } from "@/lib/countries";
+import { matchesCountry, type Economy } from "@/lib/countries";
 import {
   ECONOMY_INDICATORS,
   GEO_INDICATORS,
@@ -200,9 +200,6 @@ export function CompareView({ initial, onClose }: Props) {
                 className="sticky top-0 z-10 flex items-start justify-between gap-2 border-b border-r border-border bg-card px-4 py-3"
               >
                 <div className="flex min-w-0 items-center gap-2">
-                  <span className="text-2xl leading-none" aria-hidden>
-                    {flagEmoji(meta?.iso2) || "🏳️"}
-                  </span>
                   <div className="min-w-0">
                     <div className="truncate text-sm font-semibold text-foreground">
                       {meta?.name ?? iso3}

@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { X, Search, ArrowUp, ArrowDown, ArrowUpDown, Table2, RotateCw } from "lucide-react";
-import { flagEmoji, matchesCountry } from "@/lib/countries";
+import { matchesCountry } from "@/lib/countries";
 import {
   ECONOMY_INDICATORS,
   INDICATORS,
@@ -218,9 +218,6 @@ export function CountriesTable({ onClose, onSelect }: Props) {
                 >
                   <td className="px-3 py-2">
                     <div className="flex items-center gap-2">
-                      <span className="text-base leading-none" aria-hidden>
-                        {flagEmoji(r.iso2) || "🏳️"}
-                      </span>
                       <div className="min-w-0">
                         <div className="truncate font-medium text-foreground">{r.name}</div>
                         <div className="font-mono text-[10px] uppercase text-muted-foreground">

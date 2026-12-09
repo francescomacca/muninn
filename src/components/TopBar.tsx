@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Search, X, GitCompare } from "lucide-react";
-import { flagEmoji, matchesCountry } from "@/lib/countries";
+import { matchesCountry } from "@/lib/countries";
 import { MAP_MODES, type ColorMode } from "@/lib/choropleth";
 import { INDICATORS, NA, formatValue } from "@/lib/indicators";
 import { countryIndicatorsQuery, economiesQuery } from "@/lib/queries";
@@ -58,9 +58,6 @@ export function TopBar({ selected, onPick, onOpenCompare, colorMode, onColorMode
         {selected ? (
           <>
             <div className="flex items-center gap-2 min-w-0">
-              <span className="text-2xl leading-none" aria-hidden>
-                {flagEmoji(meta?.iso2)}
-              </span>
               <h1 className="truncate text-sm font-semibold text-foreground">
                 {meta?.name ?? selected.name}
               </h1>

@@ -1,6 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
 import { X } from "lucide-react";
-import { flagEmoji } from "@/lib/countries";
 import { countryIndicatorsQuery, economiesQuery } from "@/lib/queries";
 
 import { getTrade } from "@/data/trade";
@@ -29,11 +28,6 @@ export function CountryPanel({ iso3, fallbackName, onClose, onSelectCountry }: P
             Country Dossier
           </span>
           <h2 className="mt-0.5 flex items-center gap-2 truncate text-xl font-semibold tracking-tight text-foreground">
-            {meta && (
-              <span className="text-2xl leading-none" aria-hidden>
-                {flagEmoji(meta.iso2)}
-              </span>
-            )}
             <span className="truncate">{meta?.name ?? fallbackName}</span>
             <span className="font-mono text-[10px] font-normal uppercase tracking-wider text-muted-foreground">
               {iso3}

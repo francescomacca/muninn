@@ -10,14 +10,6 @@
 
 export { fetchEconomies, type Economy } from "./worldbank";
 
-/** Flag emoji built from the ISO 3166-1 alpha-2 code (Unicode regional indicators). */
-export function flagEmoji(iso2: string | null | undefined): string {
-  if (!iso2 || !/^[A-Za-z]{2}$/.test(iso2)) return "";
-  const base = 0x1f1e6;
-  const up = iso2.toUpperCase();
-  return String.fromCodePoint(base + up.charCodeAt(0) - 65, base + up.charCodeAt(1) - 65);
-}
-
 /** Case- and accent-insensitive match on name or ISO3. */
 export function matchesCountry(
   query: string,
