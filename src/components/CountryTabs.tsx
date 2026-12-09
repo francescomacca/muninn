@@ -5,7 +5,7 @@ import type { Economy } from "@/lib/countries";
 import { INCOME_CLASSIFICATION, countryMetaUrl, type CountryIndicators } from "@/lib/worldbank";
 import { ECONOMY_INDICATORS, NA, formatValue, type IndicatorKey } from "@/lib/indicators";
 
-import { getAlliances } from "@/lib/alliances";
+import { COVERED_ORGANIZATIONS, MEMBERSHIPS_CHECKED, getMemberships } from "@/lib/alliances";
 import { type CountryTrade, type TradeShare } from "@/data/trade";
 import { ObservationStat, QueryErrorBox, SourceLine } from "./Observation";
 import { GeoMetadata } from "./GeoMetadata";
@@ -28,7 +28,7 @@ const ECONOMY_TAB: IndicatorKey[] = ECONOMY_INDICATORS.flatMap((k) =>
 
 export function CountryTabs({ iso3, meta, economies, indicators, trade, onSelectCountry }: Props) {
   const [tab, setTab] = useState<Tab>("geo");
-  const alliances = getAlliances(iso3);
+  const memberships = getMemberships(iso3);
   const data = indicators.data;
   const notCovered = data && !data.covered;
 
@@ -96,11 +96,32 @@ export function CountryTabs({ iso3, meta, economies, indicators, trade, onSelect
 
             <GeoMetadata iso3={iso3} economies={economies.data} onSelectCountry={onSelectCountry} />
 
-            <Section title="International alliances">
-              <ChipList
-                items={alliances.length ? alliances : ["No major alliance recorded"]}
-                accent={alliances.length > 0}
-              />
+            <Section title="International organizations">
+              {memberships.length ? (
+                <div className="flex flex-wrap gap-1.5">
+                  {memberships.map((m) => (
+                    <a
+                      key={m.label}
+                      href={m.url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1 rounded-sm bg-surface px-2 py-1 text-[11px] font-medium text-foreground ring-1 ring-border hover:bg-surface-elevated"
+                    >
+                      {m.label}
+                      <ExternalLink className="size-2.5 text-muted-foreground" />
+                    </a>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-sm text-muted-foreground">
+                  Not a member of the organizations covered here ({COVERED_ORGANIZATIONS.join(", ")}
+                  ).
+                </p>
+              )}
+              <SourceFooter>
+                Membership as listed on each organization&apos;s official website (links above),
+                checked {MEMBERSHIPS_CHECKED}. Covers {COVERED_ORGANIZATIONS.join(", ")} only.
+              </SourceFooter>
             </Section>
           </div>
         )}
@@ -216,25 +237,6 @@ function Section({ title, children }: { title: string; children: React.ReactNode
       </h3>
       {children}
     </section>
-  );
-}
-
-function ChipList({ items, accent }: { items: string[]; accent?: boolean }) {
-  return (
-    <div className="flex flex-wrap gap-1.5">
-      {items.map((it) => (
-        <span
-          key={it}
-          className={`rounded-sm px-2 py-1 text-[11px] font-medium ${
-            accent
-              ? "bg-accent/10 text-accent ring-1 ring-accent/30"
-              : "bg-surface text-foreground ring-1 ring-border"
-          }`}
-        >
-          {it}
-        </span>
-      ))}
-    </div>
   );
 }
 
