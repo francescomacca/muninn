@@ -53,7 +53,7 @@ export function TopBar({ selected, onPick, onOpenCompare, colorMode, onColorMode
   const population = indicators.data?.values.population;
 
   return (
-    <header className="flex h-14 w-full items-center justify-between gap-4 border-b border-border bg-background/70 px-4 backdrop-blur-md md:px-6 shrink-0">
+    <header className="relative z-30 flex h-14 w-full items-center justify-between gap-4 border-b border-border bg-background/70 px-4 backdrop-blur-md md:px-6 shrink-0">
       <div className="flex min-w-0 items-center gap-4 md:gap-6">
         {selected ? (
           <>
