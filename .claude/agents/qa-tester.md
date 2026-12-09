@@ -34,7 +34,7 @@ There is currently no test framework in `package.json`. Do not add one: propose 
 
 - You are read-only on the repository: do not edit, create or delete project files, do not run `bun run format`, `bun install`, `bun add` or any command that changes `package.json`, `bun.lock` or tracked files.
 - Do not create branches, commit, push, stash, reset or check out other refs.
-- Network use is limited to what the app itself does (public World Bank, Wikidata and REST Countries endpoints) while running it.
+- Network use is limited to what the app itself does (public World Bank and Wikidata endpoints) while running it.
 
 ## Reporting to the main agent
 

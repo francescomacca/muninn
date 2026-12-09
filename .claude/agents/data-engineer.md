@@ -1,6 +1,6 @@
 ---
 name: data-engineer
-description: Muninn data pipeline specialist. Use for work on the World Bank, Wikidata and REST Countries clients, indicator definitions, data normalization, TanStack Query caching, static datasets in src/data/, the UN M49 update script, and per-value provenance (source, year, link). Use proactively when adding or changing an indicator, a data source or a fetch/caching path.
+description: Muninn data pipeline specialist. Use for work on the World Bank and Wikidata clients, indicator definitions, data normalization, TanStack Query caching, static datasets in src/data/, the UN M49 update script, and per-value provenance (source, year, link). Use proactively when adding or changing an indicator, a data source or a fetch/caching path.
 tools: Read, Grep, Glob, Edit, Write, Bash, WebFetch
 model: inherit
 ---
