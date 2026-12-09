@@ -51,7 +51,7 @@ The project is in its data phase: the goal is complete, sourced and verifiable d
 - `react-globe.gl` / three.js for the globe
 - Tailwind CSS 4 and shadcn/ui
 - Bun as package manager and runtime
-- Data: World Bank API and Wikidata SPARQL (public, no keys), a UN M49 snapshot, plus static files
+- Data (public APIs, no keys): World Bank country API and World Development Indicators (names, capitals, regions, income groups, all numeric indicators); Wikidata SPARQL (languages, currencies, borders); plus static files (UN M49 snapshot, country shapes, organization memberships copied from official websites)
 
 Don't introduce a new framework, a major dependency or an external service without discussing it first.
 
@@ -60,10 +60,10 @@ Don't introduce a new framework, a major dependency or an external service witho
 - `src/routes/` pages (`index.tsx` is the main dashboard). `src/routeTree.gen.ts` is generated: don't edit it by hand.
 - `src/components/` app components (globe, country panel, compare view, table)
 - `src/components/ui/` shadcn/ui primitives
-- `src/lib/` API clients (`worldbank.ts`, `wikidata.ts`, `countries.ts`), indicator registry (`indicators.ts`), queries, choropleth logic, helpers
-- `src/data/` static curated datasets (trade, human rights, continents, UN M49)
+- `src/lib/` API clients (`worldbank.ts`, `wikidata.ts`, `countries.ts`), indicator registry (`indicators.ts`), queries (`queries.ts`), memberships with official sources (`alliances.ts`), choropleth logic, helpers
+- `src/data/` static datasets: country shapes (`countries-lite.json`), UN M49 subregions (`un-m49.ts`), continents
 - `scripts/` maintenance scripts (`update-un-m49.ts` regenerates `src/data/un-m49.ts`)
-- `public/` GeoJSON country shapes and globe textures
+- `public/` globe textures
 - `.claude/agents/` subagent definitions
 - Import from `src` with the `@/` alias.
 

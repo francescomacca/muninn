@@ -2,11 +2,10 @@ import { useState } from "react";
 import type { UseQueryResult } from "@tanstack/react-query";
 import { ExternalLink } from "lucide-react";
 import type { Economy } from "@/lib/countries";
-import { countryMetaUrl, type CountryIndicators } from "@/lib/worldbank";
+import { INCOME_CLASSIFICATION, countryMetaUrl, type CountryIndicators } from "@/lib/worldbank";
 import { ECONOMY_INDICATORS, NA, formatValue, type IndicatorKey } from "@/lib/indicators";
 
-import { getAlliances } from "@/lib/alliances";
-import { type CountryTrade, type TradeShare } from "@/data/trade";
+import { COVERED_ORGANIZATIONS, MEMBERSHIPS_CHECKED, getMemberships } from "@/lib/alliances";
 import { ObservationStat, QueryErrorBox, SourceLine } from "./Observation";
 import { GeoMetadata } from "./GeoMetadata";
 
@@ -17,7 +16,6 @@ type Props = {
   meta: Economy | null;
   economies: UseQueryResult<Map<string, Economy>>;
   indicators: UseQueryResult<CountryIndicators>;
-  trade: CountryTrade | null;
   onSelectCountry?: (iso3: string, name: string) => void;
 };
 
@@ -26,9 +24,9 @@ const ECONOMY_TAB: IndicatorKey[] = ECONOMY_INDICATORS.flatMap((k) =>
   k === "gdpPerCapita" ? [k, "gdpPerCapitaPPP" as const] : [k],
 );
 
-export function CountryTabs({ iso3, meta, economies, indicators, trade, onSelectCountry }: Props) {
+export function CountryTabs({ iso3, meta, economies, indicators, onSelectCountry }: Props) {
   const [tab, setTab] = useState<Tab>("geo");
-  const alliances = getAlliances(iso3);
+  const memberships = getMemberships(iso3);
   const data = indicators.data;
   const notCovered = data && !data.covered;
 
@@ -62,10 +60,19 @@ export function CountryTabs({ iso3, meta, economies, indicators, trade, onSelect
                 <Grid2>
                   <Stat label="Capital" value={meta?.capital ?? NA} />
                   <Stat label="Region (World Bank)" value={meta?.region ?? NA} />
+                  <Stat
+                    label={`Income group (${INCOME_CLASSIFICATION.fiscalYear})`}
+                    value={meta?.incomeLevel ?? NA}
+                  />
                 </Grid2>
                 <SourceFooter>
                   Name, capital and region:{" "}
-                  <SourceLink href={countryMetaUrl(meta?.iso2)}>World Bank country API</SourceLink>
+                  <SourceLink href={countryMetaUrl(meta?.iso2)}>World Bank country API</SourceLink>.
+                  Income group:{" "}
+                  <SourceLink href={INCOME_CLASSIFICATION.url}>
+                    World Bank {INCOME_CLASSIFICATION.fiscalYear} classification
+                  </SourceLink>{" "}
+                  (GNI per capita {INCOME_CLASSIFICATION.gniYear}, Atlas method).
                 </SourceFooter>
               </div>
             )}
@@ -87,11 +94,32 @@ export function CountryTabs({ iso3, meta, economies, indicators, trade, onSelect
 
             <GeoMetadata iso3={iso3} economies={economies.data} onSelectCountry={onSelectCountry} />
 
-            <Section title="International alliances">
-              <ChipList
-                items={alliances.length ? alliances : ["No major alliance recorded"]}
-                accent={alliances.length > 0}
-              />
+            <Section title="International organizations">
+              {memberships.length ? (
+                <div className="flex flex-wrap gap-1.5">
+                  {memberships.map((m) => (
+                    <a
+                      key={m.label}
+                      href={m.url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1 rounded-sm bg-surface px-2 py-1 text-[11px] font-medium text-foreground ring-1 ring-border hover:bg-surface-elevated"
+                    >
+                      {m.label}
+                      <ExternalLink className="size-2.5 text-muted-foreground" />
+                    </a>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-sm text-muted-foreground">
+                  Not a member of the organizations covered here ({COVERED_ORGANIZATIONS.join(", ")}
+                  ).
+                </p>
+              )}
+              <SourceFooter>
+                Membership as listed on each organization&apos;s official website (links above),
+                checked {MEMBERSHIPS_CHECKED}. Covers {COVERED_ORGANIZATIONS.join(", ")} only.
+              </SourceFooter>
             </Section>
           </div>
         )}
@@ -133,26 +161,11 @@ export function CountryTabs({ iso3, meta, economies, indicators, trade, onSelect
               />
             )}
             {data && <TradeBalance data={data} />}
-            {trade ? (
-              <>
-                <Section title="Top exports (top 5)">
-                  <ShareList items={trade.topExports} />
-                </Section>
-                <Section title="Top imports (top 5)">
-                  <ShareList items={trade.topImports} />
-                </Section>
-                <Section title="Export partners">
-                  <ShareList items={trade.exportPartners} />
-                </Section>
-                <Section title="Import partners">
-                  <ShareList items={trade.importPartners} />
-                </Section>
-                <SourceFooter>Products and partners: OEC / UN Comtrade (~2022-2023)</SourceFooter>
-              </>
-            ) : (
-              <p className="text-sm text-muted-foreground">
-                Detailed goods and partner data not available for this country.
-              </p>
+            {data && (
+              <SourceFooter>
+                Source: World Bank, World Development Indicators. Each value is the latest available
+                observation; years differ between indicators.
+              </SourceFooter>
             )}
           </div>
         )}
@@ -210,25 +223,6 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   );
 }
 
-function ChipList({ items, accent }: { items: string[]; accent?: boolean }) {
-  return (
-    <div className="flex flex-wrap gap-1.5">
-      {items.map((it) => (
-        <span
-          key={it}
-          className={`rounded-sm px-2 py-1 text-[11px] font-medium ${
-            accent
-              ? "bg-accent/10 text-accent ring-1 ring-accent/30"
-              : "bg-surface text-foreground ring-1 ring-border"
-          }`}
-        >
-          {it}
-        </span>
-      ))}
-    </div>
-  );
-}
-
 function TradeBalance({ data }: { data: CountryIndicators }) {
   const exp = data.values.exportsUsd;
   const imp = data.values.importsUsd;
@@ -266,33 +260,6 @@ function TradeBalance({ data }: { data: CountryIndicators }) {
         <ObservationStat indicator="tradePctGdp" obs={data.values.tradePctGdp} />
       </Grid2>
     </div>
-  );
-}
-
-function ShareList({ items }: { items: TradeShare[] }) {
-  const max = Math.max(...items.map((i) => i.share), 1);
-  return (
-    <ul className="space-y-2">
-      {items.map((it) => {
-        const pct = (it.share / max) * 100;
-        return (
-          <li key={it.name}>
-            <div className="mb-1 flex items-baseline justify-between gap-2 text-xs">
-              <span className="truncate text-foreground">{it.name}</span>
-              <span className="font-mono tabular text-muted-foreground">
-                {it.share.toFixed(1)}%
-              </span>
-            </div>
-            <div className="h-1 w-full overflow-hidden rounded-full bg-surface-elevated">
-              <div
-                className="h-full rounded-full bg-primary transition-all"
-                style={{ width: `${pct}%` }}
-              />
-            </div>
-          </li>
-        );
-      })}
-    </ul>
   );
 }
 

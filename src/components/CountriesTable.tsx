@@ -12,6 +12,7 @@ import {
   type IndicatorKey,
 } from "@/lib/indicators";
 import { economiesQuery, errorMessage, indicatorWorldQuery } from "@/lib/queries";
+import { INCOME_CLASSIFICATION } from "@/lib/worldbank";
 import { QueryErrorBox } from "./Observation";
 
 type Props = {
@@ -21,11 +22,12 @@ type Props = {
 
 const TABLE_INDICATORS: IndicatorKey[] = ["population", ...ECONOMY_INDICATORS];
 
-type SortKey = "name" | "region" | IndicatorKey;
+type SortKey = "name" | "region" | "incomeLevel" | IndicatorKey;
 
 export function CountriesTable({ onClose, onSelect }: Props) {
   const [q, setQ] = useState("");
   const [region, setRegion] = useState<string>("All");
+  const [income, setIncome] = useState<string>("All");
   const [sortKey, setSortKey] = useState<SortKey>("population");
   const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
 
@@ -50,14 +52,22 @@ export function CountriesTable({ onClose, onSelect }: Props) {
     return Array.from(new Set(rows.map((r) => r.region).filter((x): x is string => !!x))).sort();
   }, [rows]);
 
+  const incomeLevels = useMemo(() => {
+    if (!rows) return [];
+    return Array.from(
+      new Set(rows.map((r) => r.incomeLevel).filter((x): x is string => !!x)),
+    ).sort();
+  }, [rows]);
+
   const filtered = useMemo(() => {
     if (!rows) return [];
     let out = rows;
     if (q.trim()) out = out.filter((r) => matchesCountry(q, r));
     if (region !== "All") out = out.filter((r) => r.region === region);
+    if (income !== "All") out = out.filter((r) => r.incomeLevel === income);
 
     const dir = sortDir === "asc" ? 1 : -1;
-    if (sortKey === "name" || sortKey === "region") {
+    if (sortKey === "name" || sortKey === "region" || sortKey === "incomeLevel") {
       return [...out].sort(
         (a, b) => String(a[sortKey] ?? "").localeCompare(String(b[sortKey] ?? "")) * dir,
       );
@@ -73,7 +83,7 @@ export function CountriesTable({ onClose, onSelect }: Props) {
       if (vb == null) return -1;
       return (va - vb) * dir;
     });
-  }, [rows, q, region, sortKey, sortDir, colByKey]);
+  }, [rows, q, region, income, sortKey, sortDir, colByKey]);
 
   const failed = TABLE_INDICATORS.filter((k) => colByKey.get(k)?.isError);
 
@@ -82,13 +92,14 @@ export function CountriesTable({ onClose, onSelect }: Props) {
       setSortDir((d) => (d === "asc" ? "desc" : "asc"));
     } else {
       setSortKey(k);
-      setSortDir(k === "name" || k === "region" ? "asc" : "desc");
+      setSortDir(k === "name" || k === "region" || k === "incomeLevel" ? "asc" : "desc");
     }
   };
 
   const headers: { key: SortKey; label: string; unit?: string; align?: "right" }[] = [
     { key: "name", label: "Country" },
     { key: "region", label: "Region (World Bank)" },
+    { key: "incomeLevel", label: `Income group (${INCOME_CLASSIFICATION.fiscalYear})` },
     ...TABLE_INDICATORS.map((k) => ({
       key: k,
       label: INDICATORS[k].shortLabel,
@@ -127,6 +138,19 @@ export function CountriesTable({ onClose, onSelect }: Props) {
           >
             <option value="All">All regions</option>
             {regions.map((r) => (
+              <option key={r} value={r}>
+                {r}
+              </option>
+            ))}
+          </select>
+          <select
+            value={income}
+            onChange={(e) => setIncome(e.target.value)}
+            className="h-9 rounded-md border border-border bg-surface px-2 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary/50"
+            aria-label="Filter by income group"
+          >
+            <option value="All">All income groups</option>
+            {incomeLevels.map((r) => (
               <option key={r} value={r}>
                 {r}
               </option>
@@ -227,6 +251,9 @@ export function CountriesTable({ onClose, onSelect }: Props) {
                     </div>
                   </td>
                   <td className="px-3 py-2 text-muted-foreground">{r.region ?? NA}</td>
+                  <td className="whitespace-nowrap px-3 py-2 text-muted-foreground">
+                    {r.incomeLevel ?? NA}
+                  </td>
                   {TABLE_INDICATORS.map((k) => {
                     const col = colByKey.get(k);
                     const obs = col?.data?.values.get(r.iso3);
@@ -285,8 +312,18 @@ export function CountriesTable({ onClose, onSelect }: Props) {
                 </a>
               </span>
             ))}
-            ). Each cell is the latest available observation, with its year below. Sorting orders
-            values numerically; countries without an observation are listed last.
+            ). Each cell is the latest available observation, with its year below. Income groups
+            follow the{" "}
+            <a
+              href={INCOME_CLASSIFICATION.url}
+              target="_blank"
+              rel="noreferrer"
+              className="underline decoration-dotted hover:text-foreground"
+            >
+              World Bank {INCOME_CLASSIFICATION.fiscalYear} classification
+            </a>{" "}
+            (GNI per capita {INCOME_CLASSIFICATION.gniYear}, Atlas method). Sorting orders values
+            numerically and text alphabetically; countries without an observation are listed last.
           </p>
         )}
       </div>

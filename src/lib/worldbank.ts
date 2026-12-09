@@ -195,6 +195,8 @@ export type Economy = {
   capital: string | null;
   /** World Bank region, e.g. "Europe & Central Asia". */
   region: string | null;
+  /** World Bank income group, e.g. "High income" (see INCOME_CLASSIFICATION). */
+  incomeLevel: string | null;
   /** Coordinates of the capital city, as published by the World Bank. */
   capitalLatLng: [number, number] | null;
 };
@@ -204,6 +206,7 @@ type WbCountryRow = {
   iso2Code?: string;
   name?: string;
   region?: { value?: string };
+  incomeLevel?: { value?: string };
   capitalCity?: string;
   latitude?: string;
   longitude?: string;
@@ -224,11 +227,25 @@ export async function fetchEconomies(): Promise<Map<string, Economy>> {
       name: r.name?.trim() || r.id,
       capital: r.capitalCity?.trim() || null,
       region: region || null,
+      incomeLevel: r.incomeLevel?.value?.trim() || null,
       capitalLatLng: Number.isFinite(lat) && Number.isFinite(lng) ? [lat, lng] : null,
     });
   }
   return out;
 }
+
+/**
+ * The country API returns the current income classification without its fiscal year.
+ * The fiscal year below was read from the World Bank page linked here on 2026-12-09:
+ * "For the current 2027 fiscal year ... GNI per capita, calculated using the World Bank
+ * Atlas method ... in 2025". The World Bank revises the classification every 1 July:
+ * update this constant when it does.
+ */
+export const INCOME_CLASSIFICATION = {
+  fiscalYear: "FY2027",
+  gniYear: 2025,
+  url: "https://datahelpdesk.worldbank.org/knowledgebase/articles/906519-world-bank-country-and-lending-groups",
+} as const;
 
 /** Link to the World Bank country metadata used for name, capital and region. */
 export function countryMetaUrl(iso2?: string | null): string {

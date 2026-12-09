@@ -13,8 +13,8 @@ The aim is to make complex geopolitical information accessible, transparent and 
 The data phase is finished when every item below is done:
 
 - [ ] Each observation records its publication date (e.g. World Bank `lastupdated`) and its retrieval date, next to the reference year.
-- [ ] `src/data/trade.ts` has a year and a link for every value; values that can't be sourced become "n/a" or the dataset is removed (with the user's approval).
-- [ ] The other static datasets (`human-rights.ts`, `continents.ts`, `world-tier.ts`, `src/lib/alliances.ts`) are audited for source, year, link and how their values were produced.
+- [x] `src/data/trade.ts` has a year and a link for every value; values that can't be sourced become "n/a" or the dataset is removed (with the user's approval). Removed in #11.
+- [ ] The other static datasets are audited for source, year, link and how their values were produced. Done in #11: `human-rights.ts` and `world-tier.ts` removed; `src/lib/alliances.ts` re-checked against official member pages, with links and the check date. Still to do: `continents.ts`.
 - [ ] How the GeoJSON and each source treat disputed territories is documented.
 - [ ] The final list of indicators for this phase is written down.
 - [ ] A test fails when a displayed value lacks a source, a year or a link (needs a test framework: a new dependency, to be approved).
